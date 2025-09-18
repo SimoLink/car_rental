@@ -1,0 +1,264 @@
+#--------------------------------------------------------------
+# Test cases for the Car Model API                              
+#--------------------------------------------------------------
+### POST /api/v1/models - Correct values (1)
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "carModelId": 0,
+  "brand": "Toyota",
+  "model": "Corolla",
+  "modelYear": 2022,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 450,
+  "category": "Compact",
+  "engineType": "HYBRID",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1800,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Navigation"],
+  "safetyFeatures": ["Airbags", "ABS"],
+  "costPerDay": 75.0
+}
+
+### POST /api/v1/models - Correct values (2)
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "carModelId": 0,
+  "brand": "Ford",
+  "model": "Focus",
+  "modelYear": 2021,
+  "segment": "Hatchback",
+  "numberOfDoors": 5,
+  "seatingCapacity": 5,
+  "luggageCapacity": 375,
+  "category": "Compact",
+  "engineType": "DIESEL",
+  "transmissionType": "MANUAL",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1500,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Apple CarPlay"],
+  "safetyFeatures": ["Airbags", "Lane Assist"],
+  "costPerDay": 60.0
+}
+
+### POST /api/v1/models - Correct values (3)
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "carModelId": 0,
+  "brand": "Tesla",
+  "model": "Corolla",
+  "modelYear": 2023,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 425,
+  "category": "Electric",
+  "engineType": "ELECTRIC",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "AWD",
+  "motorDisplacement": 0,
+  "airConditioning": true,
+  "infotainmentOptions": ["Touchscreen", "Autopilot"],
+  "safetyFeatures": ["Airbags", "Collision Avoidance"],
+  "costPerDay": 120.0
+}
+
+### POST /api/v1/models - Correct values (4)
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "carModelId": 0,
+  "brand": "BMW",
+  "model": "X5",
+  "modelYear": 2022,
+  "segment": "SUV",
+  "numberOfDoors": 5,
+  "seatingCapacity": 7,
+  "luggageCapacity": 650,
+  "category": "Luxury",
+  "engineType": "PETROL",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "AWD",
+  "motorDisplacement": 3000,
+  "airConditioning": true,
+  "infotainmentOptions": ["Navigation", "Premium Audio"],
+  "safetyFeatures": ["Airbags", "Blind Spot Monitoring"],
+  "costPerDay": 150.0
+}
+
+### POST /api/v1/models - Duplicate model and brand
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "carModelId": 0,
+  "brand": "Toyota",
+  "model": "Corolla",
+  "modelYear": 2022,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 450,
+  "category": "Compact",
+  "engineType": "HYBRID",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1800,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Navigation"],
+  "safetyFeatures": ["Airbags", "ABS"],
+  "costPerDay": 75.0
+}
+
+### POST /api/v1/models - Missing required fields
+POST http://localhost:8080/api/v1/models
+Content-Type: application/json
+
+{
+  "brand": "Toyota"
+}
+
+### GET /api/v1/models - Correct values
+GET http://localhost:8080/api/v1/models
+
+### GET /api/v1/models - Correct values
+GET http://localhost:8080/api/v1/models?page=0&size=5&sort=id,asc&brand=Toyota&model=Corolla&segment=Sedan&engineType=HYBRID&transmissionType=AUTOMATIC&minCostPerDay=50&maxCostPerDay=100
+Accept: application/json
+
+### GET /api/v1/models - Invalid pagination (negative page)
+GET http://localhost:8080/api/v1/models?page=-1&size=5
+Accept: application/json
+
+### GET /api/v1/models - Invalid sort field
+GET http://localhost:8080/api/v1/models?sort=invalidField,asc
+Accept: application/json
+
+### GET /api/v1/models - Invalid cost range (minCostPerDay > maxCostPerDay)
+GET http://localhost:8080/api/v1/models?minCostPerDay=100&maxCostPerDay=50
+Accept: application/json
+
+### GET /api/v1/models/{carModelId} - Correct value
+GET http://localhost:8080/api/v1/models/1
+Accept: application/json
+
+### GET /api/v1/models/{carModelId} - Non-existent ID
+GET http://localhost:8080/api/v1/models/9999
+Accept: application/json
+
+#---------------------------------------------------------------
+
+### PUT /api/v1/models/{carModelId} - Correct values
+PUT http://localhost:8080/api/v1/models/3
+Content-Type: application/json
+
+{
+  "carModelId": 3,
+  "brand": "Tesla",
+  "model": "Model 3",
+  "modelYear": 2023,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 425,
+  "category": "Electric",
+  "engineType": "ELECTRIC",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "AWD",
+  "motorDisplacement": 0,
+  "airConditioning": true,
+  "infotainmentOptions": ["Touchscreen", "Autopilot"],
+  "safetyFeatures": ["Airbags", "Collision Avoidance"],
+  "costPerDay": 120.0
+}
+
+### PUT /api/v1/models/{carModelId} - ID mismatch
+PUT http://localhost:8080/api/v1/models/1
+Content-Type: application/json
+
+{
+  "carModelId": 2,
+  "brand": "Toyota",
+  "model": "Corolla",
+  "modelYear": 2023,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 450,
+  "category": "Compact",
+  "engineType": "HYBRID",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1800,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Navigation"],
+  "safetyFeatures": ["Airbags", "ABS"],
+  "costPerDay": 80.0
+}
+
+### PUT /api/v1/models/{carModelId} - Non-existent ID
+PUT http://localhost:8080/api/v1/models/9999
+Content-Type: application/json
+
+{
+  "carModelId": 9999,
+  "brand": "Toyota",
+  "model": "Corolla",
+  "modelYear": 2023,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 450,
+  "category": "Compact",
+  "engineType": "HYBRID",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1800,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Navigation"],
+  "safetyFeatures": ["Airbags", "ABS"],
+  "costPerDay": 80.0
+}
+
+
+### PUT /api/v1/models/{carModelId} - Duplicate model and brand
+PUT http://localhost:8080/api/v1/models/3
+Content-Type: application/json
+
+{
+  "carModelId": 3,
+  "brand": "Toyota",
+  "model": "Corolla",
+  "modelYear": 2023,
+  "segment": "Sedan",
+  "numberOfDoors": 4,
+  "seatingCapacity": 5,
+  "luggageCapacity": 450,
+  "category": "Compact",
+  "engineType": "HYBRID",
+  "transmissionType": "AUTOMATIC",
+  "drivetrain": "FWD",
+  "motorDisplacement": 1800,
+  "airConditioning": true,
+  "infotainmentOptions": ["Bluetooth", "Navigation"],
+  "safetyFeatures": ["Airbags", "ABS"],
+  "costPerDay": 80.0
+}
+
+
+
+### DELETE /api/v1/models/{carModelId} - Correct value
+DELETE http://localhost:8080/api/v1/models/4
+
+### DELETE /api/v1/models/{carModelId} - Non-existent ID
+DELETE http://localhost:8080/api/v1/models/9999

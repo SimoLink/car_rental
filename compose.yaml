@@ -1,0 +1,307 @@
+services:
+  postgres:
+    image: 'postgres:latest'
+    container_name: postgres_multi_db
+    networks:
+      - kfk-net
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-myuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak
+    command : >
+      postgres -c wal_level=logical
+               -c max_wal_senders=4
+               -c max_replication_slots=4
+               -c max_connections=100
+               -c track_commit_timestamp=on
+               -c log_statement=ddl
+    volumes:
+      - ./init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh:ro
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    restart: unless-stopped
+    # Healthcheck to ensure PostgreSQL is ready before starting other services
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-myuser}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      #labels:
+      #org.springframework.boot.ignore: true
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.4
+    ports:
+      - "9090:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_PORT: 5432
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_DB_DATABASE: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: password
+    command:
+      - start-dev
+      - --import-realm
+    volumes:
+      - ./keycloak/:/opt/keycloak/data/import/
+    depends_on:
+      - postgres
+    networks:
+      - kfk-net
+
+  flyway_reservation:
+    image: flyway/flyway:latest
+    container_name: flyway_reservation
+    networks:
+      - kfk-net
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/reservation_db
+      FLYWAY_USER: user1
+      FLYWAY_PASSWORD: pass1
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./ReservationService/src/main/resources/db/migration:/flyway/sql
+    depends_on:
+      - postgres
+    command: -connectRetries=10 migrate
+    restart: "no"
+
+  flyway_payment:
+    image: flyway/flyway:latest
+    container_name: flyway_payment
+    networks:
+      - kfk-net
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/payment_db
+      FLYWAY_USER: user_payment
+      FLYWAY_PASSWORD: pass_payment
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./PaymentService/src/main/resources/db/migration:/flyway/sql
+    depends_on:
+      - postgres
+    command: -connectRetries=10 migrate
+    restart: "no"
+
+
+  # Kafka Broker
+  kafka:
+    image: bitnami/kafka:latest
+    container_name: car-rental-kafka
+    hostname: kafka
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_LISTENERS: PLAINTEXT_HOST://:9092,CONTROLLER://:9093,PLAINTEXT://:29092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092, PLAINTEXT_HOST://localhost:9092
+      KAFKA_CFG_LOG_RETENTION_HOURS: 168
+      KAFKA_CFG_LOG_RETENTION_BYTES: 1073741824
+    volumes:
+      - kafka_data:/bitnami/kafka
+    ports:
+        - '9092:9092'
+    networks:
+      - kfk-net
+    healthcheck:
+      test: [ "CMD", "kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kafka-ui:
+    container_name: kafka-ui
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - '9080:8080'
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      DYNAMIC_CONFIG_ENABLED: 'true'
+    networks:
+      - kfk-net
+
+
+
+
+  # Kafka Connect
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:latest
+    container_name: car-rental-kafka-connect
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:29092
+      CONNECT_REST_PORT: 8083
+      CONNECT_GROUP_ID: kafka-connect-group
+      CONNECT_CONFIG_STORAGE_TOPIC: kafka-connect-config
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_TOPIC: kafka-connect-offset
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_TOPIC: kafka-connect-status
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_PRODUCER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringProducerInterceptor
+      CONNECT_CONSUMER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringConsumerInterceptor
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components,/etc/kafka-connect/jars
+      CONNECT_LOG4J_LOGGERS: org.reflections=ERROR
+    ports:
+      - '8083:8083'
+    networks:
+      - kfk-net
+    volumes:
+      - kafka_connect_plugins:/usr/share/confluent-hub-components
+    command:
+      - bash
+      - -c
+      - |
+        echo "Installing Debezium PostgreSQL connector..."
+        # Installa l'ultima versione del connettore Debezium per PostgreSQL
+        confluent-hub install debezium/debezium-connector-postgresql:latest --no-prompt
+        confluent-hub install --no-prompt confluentinc/kafka-connect-datagen:0.4.0 
+        confluent-hub install --no-prompt neo4j/kafka-connect-neo4j:2.0.0
+        echo "Starting Kafka Connect..."
+        # Esegue lo script di avvio di Kafka Connect fornito dall'immagine Docker
+        /etc/confluent/docker/run &
+        #
+        sleep infinity
+
+  setup-connector:
+    image: curlimages/curl:latest
+    container_name: setup-debezium-connector
+    networks:
+      - kfk-net
+    depends_on:
+      kafka-connect:
+        condition: service_started
+    restart: no
+    command:
+      - sh
+      - -c
+      - |
+        echo "Waiting for Kafka Connect REST API to become available..."
+        until curl -s -f http://kafka-connect:8083/connectors; do
+          echo "Kafka Connect REST API not ready yet, retrying..."
+          sleep 5
+        done
+        
+        echo "Kafka Connect REST API is up. Attempting to register connector..."
+        
+        RESERVATION_CONNECTOR_CONFIG='{
+          "name": "reservation-outbox-connector",
+          "config": {
+            "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+            "database.hostname": "postgres",
+            "database.port": "5432",
+            "database.user": "user1",
+            "database.password": "pass1",
+            "database.dbname": "reservation_db",
+            "slot.name": "reservation_slot",
+
+            "database.server.name": "reservations",
+        
+            "table.include.list": "public.reservation_outbox_events",
+            "publication.autocreate.mode": "filtered",
+            "topic.prefix": "reservation",
+            "transforms": "unwrap",
+            "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+            "transforms.unwrap.drop.tombstones": "true",
+            "plugin.name": "pgoutput",
+        
+            "key.converter.schemas.enable": "false",
+            "value.converter.schemas.enable": "false",
+            "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+            "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+            "snapshot.mode": "initial"
+          }
+        }'
+        
+        PAYMENT_CONNECTOR_CONFIG='{
+          "name": "payment-outbox-connector",
+          "config": {
+            "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+            "database.hostname": "postgres",
+            "database.port": "5432",
+            "database.user": "user_payment",
+            "database.password": "pass_payment",
+            "database.dbname": "payment_db",
+        
+            "database.server.name": "payments",
+            "slot.name": "payment_slot",
+
+            "table.include.list": "public.payment_outbox_events",
+            "publication.autocreate.mode": "filtered",
+            "topic.prefix": "payment",
+            "transforms": "unwrap",
+            "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+            "transforms.unwrap.drop.tombstones": "true",
+            "plugin.name": "pgoutput",
+        
+            "key.converter.schemas.enable": "false",
+            "value.converter.schemas.enable": "false",
+            "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+            "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+            "snapshot.mode": "initial"
+          }
+        }'
+        
+        RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          --data "$$RESERVATION_CONNECTOR_CONFIG" \
+          http://kafka-connect:8083/connectors/)
+        
+        if [ "$$RESPONSE" -eq 201 ]; then
+          echo "Connector registered successfully (Status: $$RESPONSE)."
+        elif [ "$$RESPONSE" -eq 409 ]; then
+          echo "Connector 'reservation-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
+        else
+          echo "Failed to register connector. Status code: $$RESPONSE"
+          exit 1
+        fi
+        
+        RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          --data "$$PAYMENT_CONNECTOR_CONFIG" \
+          http://kafka-connect:8083/connectors/)
+        
+        if [ "$$RESPONSE" -eq 201 ]; then
+          echo "Connector registered successfully (Status: $$RESPONSE)."
+        elif [ "$$RESPONSE" -eq 409 ]; then
+          echo "Connector 'payment-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
+        else
+          echo "Failed to register connector. Status code: $$RESPONSE"
+          exit 1
+        fi
+        
+        echo "All connectors registered successfully."
+        exit 0
+
+networks:
+  kfk-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  kafka_data:
+    driver: local
+  kafka_connect_plugins:
+  flyway_sql:
+

@@ -1,0 +1,155 @@
+.wrapper{
+    width: 100%;
+    min-height: 100%;
+    padding-bottom: 180px;
+}
+.form-container {
+
+    background-color: white;
+    width: calc(1200px - 62px);
+    padding: 74px 74px 180px;
+    margin: 0 auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid lightgray;
+}
+
+.form-container>h2 {
+    font-family: 'Times', sans-serif;
+    font-size: 40px;
+    font-weight: 400;
+    color: black;
+    position: relative;
+    justify-content: space-between;
+    margin-bottom: 105px;
+}
+.form-container-title{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    gap: 30px;
+}
+
+.col-form {
+    width: 50%;
+    min-width: 505px;
+}
+
+.form-label {
+    font-family: 'Times', sans-serif;
+    font-weight: 400;
+    color: black;
+    font-size: 20px;
+    line-height: 24px;
+    margin-bottom: 6px;
+}
+.form-label > span{
+    font-size: 12px;
+    color: red;
+    vertical-align: super;
+}
+.form-control, .form-select {
+    font-family: 'Times', sans-serif;
+    font-size: 16px;
+    color: black;
+    max-width: 450px;
+    width: 100%;
+    height: 51px;
+    padding-left: 20px;
+    background-color: whitesmoke;
+    border: none;
+    border-radius: 0;
+}
+
+
+.form-group{
+    margin-bottom: 32px;
+}
+.form-control::placeholder,
+.form-select::placeholder{
+    color: lightgray;
+    font-size: 16px;
+}
+
+.form-control[readonly],
+.form-select[readonly] {
+    pointer-events: none;
+    user-select: none;
+}
+
+
+textarea.form-control {
+    height: 507px;
+    font-size: 20px;
+    resize: none;
+}
+
+
+.view-button {
+    background-color: gray;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 10px;
+    width: 70%;
+}
+
+.view-button:hover {
+    background-color: white;
+    color: gray;
+    border: 1px solid gray;
+}
+
+.view-button:active{
+    background-color: gray;
+    color: white;
+    border: none;
+}
+
+
+.custom-select__control {
+    font-size: 16px;
+    color: black;
+    max-width: 450px;
+    width: 100%;
+    height: 51px;
+    padding-left: 20px;
+    background-color: whitesmoke;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.custom-select__placeholder {
+    font-size: 16px;
+    color: lightgray;
+}
+
+.custom-select__single-value {
+    color: black;
+}
+
+.custom-select__menu {
+    font-size: 16px;
+    color: black;
+    background-color: whitesmoke;
+    border-radius: 0;
+}
+
+.custom-select__option {
+    color: black;
+    background-color: lightgray;
+}
+
+.custom-select__option--is-focused {
+    background-color: #e9ecef;
+}
+
+.custom-select__option:active {
+    background-color: #e9ecef;
+}
+

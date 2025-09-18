@@ -1,0 +1,31 @@
+package polito.wa2.reservationservice.repositories
+
+import jakarta.persistence.criteria.Predicate
+import org.springframework.data.jpa.domain.Specification
+import polito.wa2.reservationservice.entities.MaintenanceRecord
+import java.time.LocalDate
+
+object MaintenanceSpecification {
+    fun buildMaintenanceSpecification(
+        vehicleId: Long,
+        from: LocalDate?,
+        to: LocalDate?
+    ): Specification<MaintenanceRecord> {
+        return Specification { root, _, cb ->
+            val predicates = mutableListOf<Predicate>()
+
+            predicates.add(cb.equal(root.get<Any>("vehicle").get<Long>("vehicleId"), vehicleId))
+
+            from?.let {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("serviceDate"), it))
+            }
+
+            to?.let {
+                predicates.add(cb.lessThanOrEqualTo(root.get("serviceDate"), it))
+            }
+
+            if (predicates.isEmpty()) cb.conjunction()
+            else cb.and(*predicates.toTypedArray())
+        }
+    }
+}

@@ -1,0 +1,251 @@
+### POST /api/v1/vehicles - Correct values
+POST http://localhost:8080/api/v1/vehicles
+Content-Type: application/json
+
+{
+  "carModelId": 1,
+  "vehicleLicencePlate": "ABC123",
+  "vin": "1HGCM82633A123456",
+  "pendingCleaningOrRepairs": false,
+  "kilometresTravelled": 10000
+}
+
+### POST /api/v1/vehicles - Correct values
+POST http://localhost:8080/api/v1/vehicles
+Content-Type: application/json
+
+{
+  "carModelId": 1,
+  "vehicleLicencePlate": "ABD123",
+  "vin": "1FGCM82633A123456",
+  "pendingCleaningOrRepairs": false,
+  "kilometresTravelled": 10000
+}
+
+### POST /api/v1/vehicles - Correct values
+POST http://localhost:8080/api/v1/vehicles
+Content-Type: application/json
+
+{
+  "carModelId": 1,
+  "vehicleLicencePlate": "ADD123",
+  "vin": "1FGCM83633A123456",
+  "pendingCleaningOrRepairs": false,
+  "kilometresTravelled": 10000
+}
+
+
+### GET /api/v1/vehicles - Correct values
+GET http://localhost:8080/api/v1/vehicles?page=0&size=5&sortBy=licensePlate&sortDirection=ASC
+Accept: application/json
+
+### GET /api/v1/vehicles - Invalid sort field
+GET http://localhost:8080/api/v1/vehicles?sortBy=invalidField&sortDirection=ASC
+Accept: application/json
+
+### GET /api/v1/vehicles/{vehicleId} - Correct value
+GET http://localhost:8080/api/v1/vehicles/1
+Accept: application/json
+
+### GET /api/v1/vehicles/{vehicleId} - Non-existent ID
+GET http://localhost:8080/api/v1/vehicles/9999
+Accept: application/json
+
+### POST /api/v1/vehicles - Duplicate license plate
+POST http://localhost:8080/api/v1/vehicles
+Content-Type: application/json
+
+{
+  "carModelId": 1,
+  "vehicleLicencePlate": "ABC123",
+  "vin": "1HGCM82633A123457",
+  "pendingCleaningOrRepairs": false,
+  "kilometresTravelled": 10000
+}
+
+### PUT /api/v1/vehicles/{vehicleId} - Correct values
+PUT http://localhost:8080/api/v1/vehicles/1
+Content-Type: application/json
+
+{
+  "status": "RENTED",
+  "kilometresTravelled": 15000,
+  "pendingCleaningOrRepairs": true
+}
+
+### DELETE /api/v1/vehicles/{vehicleId} - Correct value
+DELETE http://localhost:8080/api/v1/vehicles/2
+
+### DELETE /api/v1/vehicles/{vehicleId} - Non-existent ID
+DELETE http://localhost:8080/api/v1/vehicles/9999
+
+### Get notes for a vehicle (vehicleId = 1)
+GET http://localhost:8080/api/v1/vehicles/1/notes
+Accept: application/json
+
+### Get notes for a non-existent vehicle
+GET http://localhost:8080/api/v1/vehicles/9999/notes
+Accept: application/json
+
+### Retrieve notes for a vehicle (vehicleId = 1) with filter by author
+GET http://localhost:8080/api/v1/vehicles/1/notes?author=mechanic
+Accept: application/json
+
+### Retrieve notes for a vehicle (vehicleId = 1) with date filter
+GET http://localhost:8080/api/v1/vehicles/1/notes?from=2025-03-28T17:00:00
+Accept: application/json
+
+### Retrieve notes for a vehicle (vehicleId = 1) with date filter from...to
+GET http://localhost:8080/api/v1/vehicles/1/notes?from=2025-03-28T16:00:00&to=2025-03-28T17:00:00
+Accept: application/json
+
+### Retrieve first 2 notes (pagination)
+GET http://localhost:8080/api/v1/vehicles/1/notes?page=0&size=2
+Accept: application/json
+
+### Create a new note for vehicle 1
+POST http://localhost:8080/api/v1/vehicles/1/notes
+Content-Type: application/json
+
+{
+  "content": "Brake Check",
+  "author": "mechanic"
+}
+
+### Create a new note for vehicle 1 that fails
+POST http://localhost:8080/api/v1/vehicles/1/notes
+Content-Type: application/json
+
+{
+  "content": "",
+  "author": "mechanic"
+}
+
+### Create a new note for a non-existent vehicle
+POST http://localhost:8080/api/v1/vehicles/9999/notes
+Content-Type: application/json
+
+{
+  "content": "Test error",
+  "author": "admin"
+}
+
+### Retrieve notes sorted by descending date (createdAt)
+GET http://localhost:8080/api/v1/vehicles/1/notes?sortBy=createdAt&sortDirection=DESC
+Accept: application/json
+
+### Retrieve maintenance ordered by ascending serviceDate
+GET http://localhost:8080/api/v1/vehicles/1/maintenances?sortBy=serviceDate&sortDirection=ASC
+Accept: application/json
+
+
+### Retrieve all maintenance for vehicle with ID = 1
+GET http://localhost:8080/api/v1/vehicles/1/maintenances
+Accept: application/json
+
+### Retrieve maintenance with date filter (from 2023-01-01 to 2025-03-28)
+GET http://localhost:8080/api/v1/vehicles/1/maintenances?from=2023-01-01&to=2025-03-28
+Accept: application/json
+
+### Retrieve first 2 maintenances (pagination)
+GET http://localhost:8080/api/v1/vehicles/1/maintenances?page=0&size=2
+Accept: application/json
+
+### Retrieve next page (page 1, size 2)
+GET http://localhost:8080/api/v1/vehicles/1/maintenances?page=1&size=2
+Accept: application/json
+
+### Vehicle does not exist → must return 404
+GET http://localhost:8080/api/v1/vehicles/9999/maintenances
+Accept: application/json
+
+### Create a valid maintenance record for vehicleId = 1
+POST http://localhost:8080/api/v1/vehicles/1/maintenances
+Content-Type: application/json
+
+{
+  "defectDescription": "Engine oil check",
+  "maintenanceDescription": "Oil change completed",
+  "serviceDate": "2025-03-01",
+  "nextServiceDate": "2025-09-01"
+}
+
+### Vehicle does not exist → should return 404
+POST http://localhost:8080/api/v1/vehicles/9999/maintenances
+Content-Type: application/json
+
+{
+  "defectDescription": "Brake check",
+  "maintenanceDescription": "Pads replaced",
+  "serviceDate": "2025-03-01",
+  "nextServiceDate": "2025-09-01"
+}
+
+### Mandatory field `serviceDate` is missing → 400 Bad Request
+POST http://localhost:8080/api/v1/vehicles/1/maintenances
+Content-Type: application/json
+
+{
+  "defectDescription": "Battery check",
+  "maintenanceDescription": "Battery replaced",
+  "serviceDate": ""
+}
+
+### Retrieve a specific record (vehicleId = 1, maintenanceId = 1)
+GET http://localhost:8080/api/v1/vehicles/1/maintenances/1
+Accept: application/json
+
+### maintenanceId exists but not associated with the vehicle → 404
+GET http://localhost:8080/api/v1/vehicles/9999/maintenances/1
+Accept: application/json
+
+### maintenanceId does not exist → 404
+GET http://localhost:8080/api/v1/vehicles/1/maintenances/9999
+Accept: application/json
+
+### vehicleId does not exist → 404
+GET http://localhost:8080/api/v1/vehicles/9999/maintenances/9999
+Accept: application/json
+
+### Update an existing maintenance (vehicleId = 1, maintenanceId = 1)
+PUT http://localhost:8080/api/v1/vehicles/1/maintenances/1
+Content-Type: application/json
+
+{
+  "defectDescription": "Check completed",
+  "maintenanceDescription": "Replaced front brakes",
+  "serviceDate": "2025-03-10",
+  "nextServiceDate": "2025-09-10"
+}
+
+### vehicleId does not exist → 404
+PUT http://localhost:8080/api/v1/vehicles/9999/maintenances/1
+Content-Type: application/json
+
+{
+  "defectDescription": "Oil change",
+  "maintenanceDescription": "Done",
+  "serviceDate": "2025-03-15",
+  "nextServiceDate": "2025-09-15"
+}
+
+### maintenanceId does not exist → 404
+PUT http://localhost:8080/api/v1/vehicles/1/maintenances/9999
+Content-Type: application/json
+
+{
+  "defectDescription": "Battery change",
+  "maintenanceDescription": "Done",
+  "serviceDate": "2025-03-15",
+  "nextServiceDate": "2025-09-15"
+}
+
+### `serviceDate` is missing → 400 Bad Request
+PUT http://localhost:8080/api/v1/vehicles/1/maintenances/1
+Content-Type: application/json
+
+{
+  "defectDescription": "Test",
+  "maintenanceDescription": "Test without date",
+  "serviceDate": ""
+}

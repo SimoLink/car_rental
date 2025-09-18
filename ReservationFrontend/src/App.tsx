@@ -1,0 +1,75 @@
+import { Routes, Route, } from 'react-router-dom';
+import Homepage from './pages/Homepage'
+import './App.css'
+import ModelList from './pages/ModelList';
+import Model from './pages/Model';
+import VehicleList from "./pages/VehicleList.tsx";
+import Vehicle from "./pages/Vehicle.tsx";
+import MaintenanceList from "./pages/MaintenanceList.tsx";
+import Maintenance from "./pages/Maintenance.tsx";
+import NoteList from "./pages/NoteList.tsx";
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import ReservationList from "./pages/ReservationList.tsx";
+import ReservationDetail from "./pages/ReservationDetail.tsx";
+import ReservationEdit from "./pages/ReservationEdit.tsx";
+import AddReservation from "./pages/AddReservation.tsx";
+import Navbar from "./pages/Navbar.tsx";
+import AddUser from "./pages/AddUser.tsx";
+import UserDetail from "./pages/UserDetail.tsx";
+import UserList from "./pages/UserList.tsx";
+import UserEdit from "./pages/UserEdit.tsx";
+import AddPayment from "./pages/AddPayment.tsx";
+import PaymentDetails from "./pages/PaymentDetails.tsx";
+import PaymentSuccess from "./pages/PaymentSuccess.tsx";
+import PaymentFail from "./pages/PaymentFail.tsx";
+import { useEffect } from 'react';
+import { UserProvider } from './pages/UserContext.tsx';
+import ProtectedRoute from "./pages/ProtectedRoute.tsx";
+
+function App() {
+    useEffect(() => { //mi serve per inizializzare il token CSRF
+        const match = document.cookie.match(new RegExp('(^| )XSRF-TOKEN=([^;]+)'));
+        if (!match) {
+            fetch('http://localhost:8084/api/v1/init-csrf', { credentials: 'include' });
+        }
+    }, []);
+
+  return (
+      <UserProvider>
+      <>
+          <Navbar />
+    <Routes>
+        <Route path="/" element={<Homepage />} />
+        <Route path="models" element={<ModelList />} />
+        <Route path="models/:modelId" element={<Model mode={'view'} />} />
+        <Route path="models/new" element={<ProtectedRoute allowedRoles={["Manager", "Fleet"]}><Model mode={'add'} /></ProtectedRoute>} />
+        <Route path='vehicles' element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><VehicleList /></ProtectedRoute> }/>
+        <Route path="vehicles/:vehicleId" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><Vehicle mode={'view'} /></ProtectedRoute>}/>
+        <Route path="vehicles/new" element={<ProtectedRoute allowedRoles={["Manager", "Fleet"]}><Vehicle mode={'add'} /></ProtectedRoute>}/>
+        <Route path="vehicles/:vehicleId/maintenance" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><MaintenanceList /></ProtectedRoute>}/>
+        <Route path="vehicles/:vehicleId/maintenance/:maintenanceId" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><Maintenance mode={'view'} /></ProtectedRoute>}/>
+        <Route path="vehicles/:vehicleId/maintenance/new" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><Maintenance mode={'add'} /></ProtectedRoute>}/>
+        <Route path="vehicles/:vehicleId/notes" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><NoteList /></ProtectedRoute>}/>
+        <Route path="/reservations" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><ReservationList /></ProtectedRoute>} />
+        <Route path="reservations/:id" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet", "Customer"]}><ReservationDetail /></ProtectedRoute>} />
+        <Route path="reservations/:id/edit" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationEdit /></ProtectedRoute>} />
+        <Route path="reservations/new" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><AddReservation /></ProtectedRoute>} />
+        <Route path="users/new" element={<ProtectedRoute allowedRoles={["Manager"]}><AddUser /></ProtectedRoute>} />
+        <Route path="users/:id" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><UserDetail /></ProtectedRoute>} />
+        <Route path="/users" element={<ProtectedRoute allowedRoles={["Manager"]}><UserList /></ProtectedRoute>} />
+        <Route path="users/:id/edit" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><UserEdit /></ProtectedRoute>} />
+        <Route path="payment/:reservationId" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><AddPayment /></ProtectedRoute>} />
+        <Route path="payment/details/:token" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet", "Customer"]}><PaymentDetails /></ProtectedRoute>} />
+        <Route path="payment/success/:token" element={<PaymentSuccess />} />
+        <Route path="payment/fail/:token" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet", "Customer"]}><PaymentFail /></ProtectedRoute>} />
+
+        <Route path="*" element={<h1>Page not found</h1>} />
+    </Routes>
+          <ToastContainer position="top-right" autoClose={5000} />
+      </>
+      </UserProvider>
+  )
+}
+
+export default App

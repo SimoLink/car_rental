@@ -1,0 +1,124 @@
+.wrapper{
+    width: 100%;
+    min-height: 100%;
+    padding-bottom: 180px;
+}
+.layout-container {
+    background-color: white;
+    width: calc(1440px - 50px);
+    padding: 80px 50px 180px;
+    margin: 0 auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.layout-container-title{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.layout-container-subtitle{
+    display: flex;
+    justify-content: space-between;
+}
+
+.document-list-item .list-group-item{
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-radius: unset;
+    padding: 15px 16px;
+    color: black;
+    font-size: 14px;
+    font-weight: 300;
+    cursor: unset;
+}
+.list-group-item:hover,
+.list-group-item.selected {
+    background-color: whitesmoke;
+    color: black
+}
+.document-list-item .document-list-item-header{
+    background-color: unset;
+    cursor: unset;
+    font-size: 14px;
+    line-height: 24px;
+    color: darkgray;
+}
+
+.add-button{
+    background-color: gray;
+    color: white;
+    border-radius: 0;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 20px;
+}
+
+.add-button:hover{
+    background-color: white;
+    color: gray;
+    border: 1px solid gray;
+}
+
+.add-button:active{
+    background-color: gray;
+    color: white;
+    border: none;
+}
+
+.filter-container{
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-top: 20px;
+}
+
+.filter-button{
+    background-color: white;
+    color: gray;
+    border-radius: 0;
+    border: 1px solid gray;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 20px;
+}
+
+.document-list-empty {
+    background-color: whitesmoke;
+    color: grey;
+    font-size: 16px;
+    font-weight: 300;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid lightgrey;
+}
+
+.document-list-empty .text-center {
+    color: grey;
+}
+
+.nav-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    position: relative;
+    height: 50px;
+}
+
+.nav-container .home-icon {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.row {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}

@@ -1,0 +1,231 @@
+#--------------------------------------------------------------
+# Test cases for the User Management API
+#--------------------------------------------------------------
+
+### POST /api/v1/users - Create a new user (Correct values - CUSTOMER)
+POST http://localhost:8081/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Mario Rossi",
+  "email": "mario.rossi@example.com",
+  "phoneNumber": "3331234567",
+  "address": "Via Roma 1, Milano",
+  "dateOfBirth": "1985-10-26",
+  "role": "CUSTOMER",
+  "reliabilityScore": 95,
+  "preferences": "email,sms"
+}
+
+### POST /api/v1/users - Create a new user (Correct values - STAFF)
+POST http://localhost:8081/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Giulia Verdi",
+  "email": "giulia.verdi@example.com",
+  "phoneNumber": "3479876543",
+  "address": "Piazza Italia 10, Roma",
+  "dateOfBirth": "1992-03-10",
+  "role": "STAFF"
+}
+
+### POST /api/v1/users - Create a new user (Correct values - FLEET_MANAGER)
+POST http://localhost:8081/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Luca Bianchi",
+  "email": "luca.bianchi@example.com",
+  "phoneNumber": "3281122334",
+  "address": "Viale Europa 5, Torino",
+  "dateOfBirth": "1980-07-01",
+  "role": "FLEET_MANAGER"
+}
+
+### POST /api/v1/users - Invalid data (missing fields, invalid email, wrong date format, invalid role)
+POST http://localhost:8081/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "invalid-email",
+  "phoneNumber": "short",
+  "address": "   ",
+  "dateOfBirth": "10/03/1992",
+  "role": "ADMIN"
+}
+
+### POST /api/v1/users - Duplicate email (requires a user with this email to exist)
+POST http://localhost:8081/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "other user",
+  "email": "mario.rossi@example.com",
+  "phoneNumber": "111222333",
+  "address": "Via Duplicata",
+  "dateOfBirth": "1995-01-01",
+  "role": "CUSTOMER"
+}
+
+
+### GET /api/v1/users/{userId} - Get existing user by ID
+GET http://localhost:8081/api/v1/users/1
+Accept: application/json
+
+### GET /api/v1/users/{userId} - Get non-existent user by ID
+GET http://localhost:8081/api/v1/users/100
+Accept: application/json
+
+#--------------------------------------------------------------
+
+
+### GET /api/v1/users - Get all users
+GET http://localhost:8081/api/v1/users
+Accept: application/json
+
+### GET /api/v1/customers - Get all users with role CUSTOMER
+GET http://localhost:8081/api/v1/customers
+Accept: application/json
+
+### GET /api/v1/staff - Get all users with role STAFF
+GET http://localhost:8081/api/v1/staff
+Accept: application/json
+
+### GET /api/v1/fleet-managers - Get all users with role FLEET_MANAGER
+GET http://localhost:8081/api/v1/fleet-managers
+Accept: application/json
+
+
+### PUT /api/v1/users/{userId} - Update existing user (Correct values)
+PUT http://localhost:8081/api/v1/users/1
+Content-Type: application/json
+
+{
+  "name": "Mario Rossi updated",
+  "email": "mario.rossi.updated@example.com",
+  "phoneNumber": "3339998887",
+  "address": "Via Roma 2, Milano (updated)",
+  "dateOfBirth": "1986-11-27",
+  "role": "CUSTOMER",
+  "reliabilityScore": 98,
+  "preferences": "none"
+}
+
+### PUT /api/v1/users/{userId} - Update existing user WITH WRONG ROLE
+PUT http://localhost:8081/api/v1/users/1
+Content-Type: application/json
+
+{
+  "name": "Mario Rossi updated",
+  "email": "mario.rossi.updated@example.com",
+  "phoneNumber": "3339998887",
+  "address": "Via Roma 2, Milano (updated)",
+  "dateOfBirth": "1986-11-27",
+  "role": "FLEET_MANAGER",
+  "reliabilityScore": 98,
+  "preferences": "none"
+}
+
+### PUT /api/v1/users/{userId} - Update non-existent user
+PUT http://localhost:8081/api/v1/users/100
+Content-Type: application/json
+
+{
+  "name": "non existing user",
+  "email": "non.existent@example.com",
+  "phoneNumber": "111111111",
+  "address": "Via Sconosciuta",
+  "dateOfBirth": "2000-01-01",
+  "role": "CUSTOMER"
+}
+
+### PUT /api/v1/users/{userId} - Update existing user with invalid data
+PUT http://localhost:8081/api/v1/users/1
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "email": "not an email",
+  "phoneNumber": "",
+  "address": "short",
+  "dateOfBirth": "01-01-2000",
+  "role": "Invalid Role"
+}
+
+### PUT /api/v1/users/{userId} - Update existing user with duplicate email (of another user)
+PUT http://localhost:8081/api/v1/users/1
+Content-Type: application/json
+
+{
+  "name": "Nome Duplicato Email",
+  "email": "luca.bianchi@example.com",
+  "phoneNumber": "111111111",
+  "address": "Via Duplicata Email",
+  "dateOfBirth": "2000-01-01",
+  "role": "CUSTOMER"
+}
+
+
+
+
+### GET /api/v1/users/{userId}/reliability - Get reliability score for existing user (CUSTOMER role)
+GET http://localhost:8081/api/v1/users/1/reliability
+Accept: application/json
+
+### GET /api/v1/users/{userId}/reliability - Get reliability score for non-customer user (e.g., STAFF or FLEET_MANAGER)
+GET http://localhost:8081/api/v1/users/2/reliability
+Accept: application/json
+
+### GET /api/v1/users/{userId}/reliability - Get reliability score for non-existent user
+GET http://localhost:8081/api/v1/users/100/reliability
+Accept: application/json
+
+#--------------------------------------------------------------
+
+### GET /api/v1/customers/{userId}/eligibility - Check eligibility for existing CUSTOMER
+GET http://localhost:8081/api/v1/customers/1/eligibility
+Accept: application/json
+
+### GET /api/v1/customers/{userId}/eligibility - Check eligibility for non-customer user
+GET http://localhost:8081/api/v1/customers/2/eligibility
+Accept: application/json
+
+### GET /api/v1/customers/{userId}/eligibility - Check eligibility for non-existent user
+GET http://localhost:8081/api/v1/customers/100/eligibility
+Accept: application/json
+
+#--------------------------------------------------------------
+
+### DELETE /api/v1/users/{userId} - Delete existing user
+DELETE http://localhost:8081/api/v1/users/3
+Accept: application/json
+
+### DELETE /api/v1/users/{userId} - Delete non-existent user
+DELETE http://localhost:8081/api/v1/users/100
+Accept: application/json
+
+### Update reliability score - increment by 5
+PUT http://localhost:8081/api/v1/users/1/reliability
+Content-Type: application/json
+
+5
+
+### Update reliability score - decrement by 10
+PUT http://localhost:8081/api/v1/users/1/reliability
+Content-Type: application/json
+
+-10
+
+### Update reliability score - invalid user (should return 404)
+PUT http://localhost:8081/api/v1/users/9999/reliability
+Content-Type: application/json
+
+5
+
+### Update reliability score - invalid body (should return 400)
+PUT http://localhost:8081/api/v1/users/1/reliability
+Content-Type: application/json
+
+"invalid"

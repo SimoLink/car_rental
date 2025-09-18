@@ -1,0 +1,110 @@
+server:
+  port: 8084 # API Gateway Port
+
+spring:
+  application:
+    name: APIGateway
+
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: gateway-client
+            client-secret: wxzhu7oGWhkSIbkDZQdN9HIyVpuCxB0v
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - openid
+              - profile
+        provider:
+          keycloak:
+            issuer-uri: ${IAM_URL}
+            user-name-attribute: preferred_username
+  cloud:
+    gateway:
+      mvc: # <--- CAMBIA QUI: AGGIUNGI 'mvc'
+        routes:
+          # User Management Service (port 8081)
+          - id: usermanagement_route
+            uri: http://localhost:8081
+            predicates:
+              - Path=/api/v1/users/**, /api/v1/customers/**, /api/v1/staff/**, /api/v1/fleet-managers/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token agli User Management Services
+              - SetResponseHeader=Route-Matched, usermanagement
+
+          # Reservation Management Service - Reservations (port 8080)
+          - id: reservationmanagement_reservations_route
+            uri: http://localhost:8080
+            predicates:
+              - Path=/api/v1/reservations/**
+            filters:
+              - RewritePath=/api/v1/reservations(?<segment>.*), /api/v1/reservations${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, reservations
+
+          # Reservation Management Service - Car Models (port 8080)
+          - id: reservationmanagement_carmodels_route
+            uri: http://localhost:8080
+            predicates:
+              - Path=/api/v1/models/**
+            filters:
+              - RewritePath=/api/v1/models(?<remaining>.*), /api/v1/models${remaining}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token (per POST, PUT, DELETE)
+              - SetResponseHeader=Route-Matched, carmodels
+
+          # Reservation Management Service - Vehicles (port 8080)
+          - id: reservationmanagement_vehicles_route
+            uri: http://localhost:8080
+            predicates:
+              - Path=/api/v1/vehicles/**
+            filters:
+              - RewritePath=/api/v1/vehicles(?<segment>.*), /api/v1/vehicles${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, vehicles
+
+          # Payment Management Service (port 8082)
+          - id: paymentmanagement_route
+            uri: http://localhost:8082
+            predicates:
+              - Path=/api/v1/orders/**
+            filters:
+              - RewritePath=/api/v1/orders(?<segment>.*), /api/v1/orders${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, orders
+
+          # Frontend UI Redirect (port 5173) - Nota: la direttiva del lab mostra un redirect in un altro modo
+          # Devi verificare come il Lab gestisce i redirect con Gateway MVC. L'esempio che hai dato mostra:
+          # - id: ui
+          #   uri: ${UI_URL}
+          #   predicates:
+          #     - Path=/ui/**
+          #   filters:
+          #     - RewritePath=/ui/(?<segment>.*), /ui/${segment}
+          #     - AddRequestHeader=X-Debug, true
+          #     - SetResponseHeader=Route-Matched, ui
+          # Quindi, il tuo redirectTo qui sotto potrebbe non funzionare.
+          # Se /ui/** reindirizza, non ha bisogno di TokenRelay o SetResponseHeader.
+          # Se /ui/** viene proxato (come nell'esempio), allora i filtri sopra vanno bene.
+          - id: ui_redirect_route
+            uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI
+            predicates:
+              - Path=/ui/**
+            filters:
+              - RewritePath=/ui/(?<segment>.*), /ui/${segment} # Se la tua UI ha /ui/ come base path
+              # - RedirectTo=302, http://localhost:5173/ui/{segment} # Se vuoi un redirect puro
+
+# Environment variable or property for Keycloak URL
+IAM_URL: "http://localhost:9090/realms/car_rental"
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG # Questo non vedrai molto con MVC Gateway
+    org.springframework.web.reactive.function.client: DEBUG # Neanche questo
+    org.springframework.cloud.gateway.mvc: DEBUG # Aggiungi questo per debug del Gateway MVC
+    org.springframework.web.servlet.DispatcherServlet: DEBUG # Per vedere se il problema persiste con il DispatcherServlet
+    org.springframework.security: DEBUG

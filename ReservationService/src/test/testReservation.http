@@ -1,0 +1,148 @@
+### POST reservation (1) - Correct values
+POST http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+
+{
+  "reservationId": 1,
+  "startDate": "2026-10-01T10:00:00Z",
+  "endDate": "2026-10-02T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+###
+
+### POST reservation (2) - Correct values
+POST http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+
+{
+  "reservationId": 2,
+  "startDate": "2027-10-03T10:00:00Z",
+  "endDate": "2027-10-04T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+### POST reservation (3) - Correct values
+POST http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+
+{
+  "reservationId": 3,
+  "startDate": "2026-10-05T10:00:00Z",
+  "endDate": "2026-10-06T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+
+
+### POST reservation - Invalid date range
+POST http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+
+{
+  "reservationId": 2,
+  "startDate": "2026-10-02T10:00:00Z",
+  "endDate": "2026-10-01T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+### POST reservation - Vehicle not available
+POST http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+
+{
+  "reservationId": 3,
+  "startDate": "2026-10-01T10:00:00Z",
+  "endDate": "2026-10-02T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+### GET reservation by ID
+GET http://localhost:8080/api/v1/reservations/2
+Content-Type: application/json
+Accept: application/json
+### GET reservation by ID - Not found
+GET http://localhost:8080/api/v1/reservations/9999
+Content-Type: application/json
+Accept: application/json
+### GET all reservations
+GET http://localhost:8080/api/v1/reservations
+Content-Type: application/json
+Accept: application/json
+
+
+### GET all reservations - Filter by userId
+GET http://localhost:8080/api/v1/reservations?userId=1
+Content-Type: application/json
+Accept: application/json
+### GET all reservations - Filter by wrong sortkey
+GET http://localhost:8080/api/v1/reservations?sortBy=wrongSortKey
+Content-Type: application/json
+Accept: application/json
+
+### GET all reservations - Filter by vehicleId
+GET http://localhost:8080/api/v1/reservations?vehicleId=1
+Content-Type: application/json
+Accept: application/json
+###
+
+### PUT reservation - Correct values
+PUT http://localhost:8080/api/v1/reservations/2
+Content-Type: application/json
+
+{
+  "reservationId": 2,
+  "startDate": "2027-10-03T10:00:00Z",
+  "endDate": "2027-10-04T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+### PUT reservation - ID mismatch
+PUT http://localhost:8080/api/v1/reservations/2
+Content-Type: application/json
+
+{
+  "reservationId": 2,
+  "startDate": "2027-10-03T10:00:00Z",
+  "endDate": "2027-10-04T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 3,
+  "status": "CONFIRMED"
+}
+
+### PUT reservation - Not found
+PUT http://localhost:8080/api/v1/reservations/9999
+Content-Type: application/json
+
+{
+  "reservationId": 9999,
+  "startDate": "2027-10-03T10:00:00Z",
+  "endDate": "2027-10-04T10:00:00Z",
+  "vehicleId": 1,
+  "userId": 1,
+  "status": "CONFIRMED"
+}
+
+
+### DELETE reservation
+DELETE http://localhost:8080/api/v1/reservations/2
+Content-Type: application/json
+Accept: application/json
+### DELETE reservation - Not found
+DELETE http://localhost:8080/api/v1/reservations/9999
+Content-Type: application/json
+Accept: application/json
+
+
