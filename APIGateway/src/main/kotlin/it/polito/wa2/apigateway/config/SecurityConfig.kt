@@ -81,7 +81,8 @@ class SecurityConfig(val crr: ClientRegistrationRepository) {
         // Questo handler di default tenta di reindirizzare all'URL salvato prima del login.
         // Se non ce n'è uno, o se vuoi forzare un redirect, puoi impostare defaultTargetUrl.
         val handler = SavedRequestAwareAuthenticationSuccessHandler()
-        handler.setDefaultTargetUrl("http://localhost:8080/") // <-- URL di destinazione dopo il login
+        handler.setDefaultTargetUrl("http://localhost:5173/") // <-- URL di destinazione dopo il login
+        //handler.setDefaultTargetUrl("http://localhost:8080/") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         handler.setAlwaysUseDefaultTargetUrl(true) // Forzare sempre l'uso di defaultTargetUrl
         return handler
     }
@@ -89,7 +90,8 @@ class SecurityConfig(val crr: ClientRegistrationRepository) {
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = Arrays.asList("http://localhost:8080")
+        configuration.allowedOrigins = Arrays.asList("http://localhost:5173")
+        //configuration.allowedOrigins = Arrays.asList("http://localhost:8080") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         configuration.allowedMethods = Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS")
         configuration.allowedHeaders = Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "X-XSRF-TOKEN")
         configuration.allowCredentials = true

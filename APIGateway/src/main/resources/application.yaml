@@ -90,7 +90,8 @@ spring:
           # Se /ui/** reindirizza, non ha bisogno di TokenRelay o SetResponseHeader.
           # Se /ui/** viene proxato (come nell'esempio), allora i filtri sopra vanno bene.
           - id: ui_redirect_route
-            uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI
+            uri: http://localhost:5173 # Questo dovrebbe puntare alla tua UI
+            # uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
             predicates:
               - Path=/ui/**
             filters:

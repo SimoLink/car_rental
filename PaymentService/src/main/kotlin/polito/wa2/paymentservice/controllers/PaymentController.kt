@@ -107,7 +107,8 @@ class PaymentController(
                 type = "PaymentCompleted"
             )
 
-            response.sendRedirect("http://localhost:8080/ui/payment/success/$token")
+            response.sendRedirect("http://localhost:5173/ui/payment/success/$token")
+            //response.sendRedirect("http://localhost:8080/ui/payment/success/$token") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         }else
             response.sendRedirect("http://localhost:8082/api/v1/orders/cancel")
         //return "redirect:http://localhost:5173/ui/payment/success/$token"

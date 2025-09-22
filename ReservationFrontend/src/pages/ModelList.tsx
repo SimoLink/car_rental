@@ -33,7 +33,7 @@ const ModelList: React.FC = () => {
     ({brand: '',model:'',segment:'',engineType: '',transmissionType:'',minCostPerDay: null,maxCostPerDay: null});
     const user = useUser();
     const givenName = user?.principal?.attributes?.given_name;
-    const canDelete = givenName === "Manager" || givenName === "Fleet";
+    const canEdit = givenName === "Manager" || givenName === "Fleet";
 
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
@@ -158,9 +158,11 @@ const ModelList: React.FC = () => {
 
             <div className="d-flex justify-content-between align-items-center">
                 <h1>Car Models</h1>
-                <Button className='add-button' onClick={() => navigate('new')}>
-                    Add Car Model
-                </Button>
+                {canEdit && (
+                    <Button className='add-button' onClick={() => navigate('new')}>
+                        Add Car Model
+                    </Button>
+                )}
             </div>
             <div className="filter-container">
                 <Button onClick={()=>setShow(true)} className='filter-button'>
@@ -190,7 +192,7 @@ const ModelList: React.FC = () => {
                 <Col md={3} >{car.model}</Col>
                 <Col md={2}>{car.brand}</Col>
                   <Col md={2} className='fileicon' role="button">
-                      {canDelete && (
+                      {canEdit && (
                           <span className='filesymbol' role="button" onClick={async (e) => {
                               e.stopPropagation();
                               await deleteCarModel(car.carModelId);
