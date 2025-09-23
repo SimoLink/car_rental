@@ -51,7 +51,7 @@ function App() {
         <Route path="vehicles/:vehicleId/maintenance/:maintenanceId" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><Maintenance mode={'view'} /></ProtectedRoute>}/>
         <Route path="vehicles/:vehicleId/maintenance/new" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><Maintenance mode={'add'} /></ProtectedRoute>}/>
         <Route path="vehicles/:vehicleId/notes" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet"]}><NoteList /></ProtectedRoute>}/>
-        <Route path="/reservations" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><ReservationList /></ProtectedRoute>} />
+        <Route path="/reservations" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationList /></ProtectedRoute>} />
         <Route path="reservations/:id" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Fleet", "Customer"]}><ReservationDetail /></ProtectedRoute>} />
         <Route path="reservations/:id/edit" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationEdit /></ProtectedRoute>} />
         <Route path="reservations/new" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><AddReservation /></ProtectedRoute>} />

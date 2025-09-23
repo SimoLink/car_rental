@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Form, Button, Row, Col, Modal, Table } from 'react-bootstrap';
 import { Reservation, VehicleWithDetails } from '../utils/interfaces.ts';
@@ -7,9 +7,12 @@ import { toast } from 'react-toastify';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
 import { LiaCheckCircle } from 'react-icons/lia';
 import '../style/form.css';
+import { useUser } from "./UserContext.tsx";
 
 const AddReservation: React.FC = () => {
     const navigate = useNavigate();
+    const user = useUser(); // Get the current user from context
+
     const [showVehicleModal, setShowVehicleModal] = useState(false);
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
     const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
@@ -19,10 +22,32 @@ const AddReservation: React.FC = () => {
     const [userSearch, setUserSearch] = useState('');
     const [vehicleSearch, setVehicleSearch] = useState('');
 
+    const [reservation, setReservation] = useState<Reservation>({
+        reservationId: 0,
+        startDate: '',
+        endDate: '',
+        vehicleId: 0,
+        userId: 0,
+        status: 'CONFIRMED'
+    });
+
+    // Determine if the user is a manager or staff
+    const givenName = user?.principal?.attributes?.given_name || "";
+
+    const isManagerOrStaff = givenName === "Manager" || givenName === "Staff";
+
+
+    useEffect(() => {
+        // If the user is loaded and is a customer, set their ID automatically
+        if (user && !isManagerOrStaff && user.id) {
+            setReservation(prev => ({ ...prev, userId: user.id }));
+        }
+    }, [user, isManagerOrStaff]);
+
+
     const openUserModal = async () => {
         try {
             const users = await API.getAllCustomers();
-            console.log(users);
             setAllUsers(users);
             setShowUserModal(true);
         } catch (error: unknown) {
@@ -33,15 +58,6 @@ const AddReservation: React.FC = () => {
             }
         }
     };
-
-    const [reservation, setReservation] = useState<Reservation>({
-        reservationId: 0,
-        startDate: '',
-        endDate: '',
-        vehicleId: 0,
-        userId: 0,
-        status: 'CONFIRMED'
-    });
 
     const openVehicleModal = async () => {
         try {
@@ -75,7 +91,6 @@ const AddReservation: React.FC = () => {
                 toast.error("Error loading vehicles.");
             }
         }
-
     };
 
     const handleChange = (field: keyof Reservation, value: string | number) => {
@@ -84,7 +99,6 @@ const AddReservation: React.FC = () => {
 
     const handleSubmit = async () => {
         try {
-            console.log(reservation);
             const created = await API.addReservation(reservation);
             toast.success(`Reservation #${created.reservationId} created!`);
             navigate(`/ui/reservations/${created.reservationId}`);
@@ -104,7 +118,6 @@ const AddReservation: React.FC = () => {
                 toast.error("Creation failed: unknown error.");
             }
         }
-
     };
 
     return (
@@ -117,19 +130,21 @@ const AddReservation: React.FC = () => {
             <Form>
                 <Row>
                     <Col md={4}>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>User</Form.Label>
-                            <div className="input-group">
-                                <Form.Control
-                                    type="text"
-                                    value={selectedUser}
-                                    placeholder="Click 'Select' to choose user"
-                                    readOnly
-                                />
-                                <Button variant="primary" onClick={openUserModal}>Select</Button>
-                            </div>
-                        </Form.Group>
+                        {/* Conditionally render the user selection field */}
+                        {isManagerOrStaff && (
+                            <Form.Group className="mb-3">
+                                <Form.Label>User</Form.Label>
+                                <div className="input-group">
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedUser}
+                                        placeholder="Click 'Select' to choose user"
+                                        readOnly
+                                    />
+                                    <Button variant="primary" onClick={openUserModal}>Select</Button>
+                                </div>
+                            </Form.Group>
+                        )}
 
                         <Form.Group className="mb-3">
                             <Form.Label>Vehicle</Form.Label>
@@ -150,10 +165,9 @@ const AddReservation: React.FC = () => {
                             <Form.Control
                                 type="datetime-local"
                                 value={reservation.startDate}
-                                min={new Date().toISOString().slice(0,16)}
+                                min={new Date().toISOString().slice(0, 16)}
                                 onChange={(e) => handleChange("startDate", e.target.value)}
                             />
-
                         </Form.Group>
                         <Form.Group className="mb-3">
                             <Form.Label>End Date</Form.Label>
@@ -168,6 +182,7 @@ const AddReservation: React.FC = () => {
                 </Row>
             </Form>
 
+            {/* Modals remain unchanged */}
             <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="xl">
                 <Modal.Header closeButton>
                     <Modal.Title>Select a Vehicle</Modal.Title>
@@ -289,7 +304,6 @@ const AddReservation: React.FC = () => {
                     </Table>
                 </Modal.Body>
             </Modal>
-
         </div>
     );
 };

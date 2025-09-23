@@ -10,6 +10,7 @@ const Navbar = () => {
     const isManager = givenName === "Manager";
     const isStaff = givenName === "Staff";
     const isFleet = givenName === "Fleet";
+    const isCustomer = givenName === "Customer";
 
     const handleLogin = () => {
         window.location.href = `${API_GATEWAY}/oauth2/authorization/keycloak`;
@@ -33,7 +34,7 @@ const Navbar = () => {
                                 <Link className="nav-link" to="/ui/vehicles">Vehicles</Link>
                             </li>
                         )}
-                        {(isManager || isStaff) && (
+                        {(isManager || isStaff || isCustomer) && (
                             <li className="nav-item">
                                 <Link className="nav-link" to="/ui/reservations">Reservations</Link>
                             </li>
