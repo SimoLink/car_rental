@@ -1,11 +1,13 @@
 package it.polito.wa2.apigateway.config
 
+import it.polito.wa2.apigateway.outbox.OutboxService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler
@@ -19,8 +21,7 @@ import java.util.Arrays
 
 @EnableWebSecurity
 @Configuration
-class SecurityConfig(val crr: ClientRegistrationRepository) {
-
+class SecurityConfig(val crr: ClientRegistrationRepository, val outboxService: OutboxService) {
     fun oidcLogoutSuccessHandler() = OidcClientInitiatedLogoutSuccessHandler(crr).also {
         it.setPostLogoutRedirectUri("{baseUrl}/ui?logout")
     }
@@ -75,23 +76,34 @@ class SecurityConfig(val crr: ClientRegistrationRepository) {
         return httpSecurity.build()
     }
 
-
     @Bean
     fun customAuthenticationSuccessHandler(): AuthenticationSuccessHandler {
-        // Questo handler di default tenta di reindirizzare all'URL salvato prima del login.
-        // Se non ce n'è uno, o se vuoi forzare un redirect, puoi impostare defaultTargetUrl.
-        val handler = SavedRequestAwareAuthenticationSuccessHandler()
-        handler.setDefaultTargetUrl("http://localhost:5173/") // <-- URL di destinazione dopo il login
-        //handler.setDefaultTargetUrl("http://localhost:8080/") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
-        handler.setAlwaysUseDefaultTargetUrl(true) // Forzare sempre l'uso di defaultTargetUrl
-        return handler
+        return AuthenticationSuccessHandler { request, response, authentication ->
+
+            val principal = authentication.principal
+            if (principal is OidcUser) {
+                val uuid = principal.getClaim<String>("sub")
+                val username = principal.preferredUsername
+
+                if (uuid != null && username != null) {
+                    outboxService.createOutboxEvent(uuid, username)
+                }
+            }
+
+            val handler = SavedRequestAwareAuthenticationSuccessHandler()
+//          handler.setDefaultTargetUrl("http://localhost:5173/") // <-- URL di destinazione dopo il login
+            handler.setDefaultTargetUrl("http://localhost:8080/") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+            handler.setAlwaysUseDefaultTargetUrl(true)
+
+            handler.onAuthenticationSuccess(request, response, authentication)
+        }
     }
 
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = Arrays.asList("http://localhost:5173")
-        //configuration.allowedOrigins = Arrays.asList("http://localhost:8080") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+//        configuration.allowedOrigins = Arrays.asList("http://localhost:5173")
+        configuration.allowedOrigins = Arrays.asList("http://localhost:8080") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         configuration.allowedMethods = Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS")
         configuration.allowedHeaders = Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "X-XSRF-TOKEN")
         configuration.allowCredentials = true

@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-myuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
-      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak
+      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak,gateway_db:user3:pass3
     command : >
       postgres -c wal_level=logical
                -c max_wal_senders=4
@@ -262,6 +262,36 @@ services:
           }
         }'
         
+        USER_CONNECTOR_CONFIG='{
+          "name": "user-outbox-connector",
+          "config": {
+            "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+            "database.hostname": "postgres",
+            "database.port": "5432",
+            "database.user": "user3",
+            "database.password": "pass3",
+            "database.dbname": "gateway_db",
+        
+            "database.server.name": "users",
+            "slot.name": "user_slot",
+
+            "table.include.list": "public.users_outbox_events",
+            "publication.autocreate.mode": "filtered",
+            "topic.prefix": "user",
+            "transforms": "unwrap",
+            "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+            "transforms.unwrap.drop.tombstones": "true",
+            "plugin.name": "pgoutput",
+            "producer.bootstrap.servers": "kafka:29092",
+            "consumer.bootstrap.servers": "kafka:29092",
+            "key.converter.schemas.enable": "false",
+            "value.converter.schemas.enable": "false",
+            "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+            "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+            "snapshot.mode": "initial"
+          }
+        }'
+        
         RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
           -H "Content-Type: application/json" \
           --data "$$RESERVATION_CONNECTOR_CONFIG" \
@@ -285,6 +315,20 @@ services:
           echo "Connector registered successfully (Status: $$RESPONSE)."
         elif [ "$$RESPONSE" -eq 409 ]; then
           echo "Connector 'payment-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
+        else
+          echo "Failed to register connector. Status code: $$RESPONSE"
+          exit 1
+        fi
+        
+        RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          --data "$$USER_CONNECTOR_CONFIG" \
+          http://kafka-connect:8083/connectors/)
+        
+        if [ "$$RESPONSE" -eq 201 ]; then
+          echo "Connector registered successfully (Status: $$RESPONSE)."
+        elif [ "$$RESPONSE" -eq 409 ]; then
+          echo "Connector 'user-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
         else
           echo "Failed to register connector. Status code: $$RESPONSE"
           exit 1

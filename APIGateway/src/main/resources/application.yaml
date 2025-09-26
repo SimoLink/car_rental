@@ -5,6 +5,25 @@ spring:
   application:
     name: APIGateway
 
+  # DATABASE CONFIGURATION
+  datasource:
+    url: jdbc:postgresql://localhost:5432/gateway_db
+    username: user3
+    password: pass3
+
+  # FLYWAY CONFIGURATION
+  flyway:
+    target: latest
+    locations: classpath:db/migration
+    url: jdbc:postgresql://localhost:5432/gateway_db
+    user: user3
+    password: pass3
+    schemas: public
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
   security:
     oauth2:
       client:
@@ -90,8 +109,8 @@ spring:
           # Se /ui/** reindirizza, non ha bisogno di TokenRelay o SetResponseHeader.
           # Se /ui/** viene proxato (come nell'esempio), allora i filtri sopra vanno bene.
           - id: ui_redirect_route
-            uri: http://localhost:5173 # Questo dovrebbe puntare alla tua UI
-            # uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+#            uri: http://localhost:5173 # Questo dovrebbe puntare alla tua UI
+            uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
             predicates:
               - Path=/ui/**
             filters:
