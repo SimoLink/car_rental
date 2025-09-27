@@ -23,6 +23,6 @@ class MaintenanceRecord(
     @Column(name = "service_date")
     var serviceDate: LocalDate,
 
-    @Column(name = "next_service_date")
-    var nextServiceDate: LocalDate?
+    @Column(name = "end_service_date")
+    var endServiceDate: LocalDate?
 )

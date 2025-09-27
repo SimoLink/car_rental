@@ -53,8 +53,16 @@ class MaintenanceService(
     fun createMaintenance(vehicleId: Long, dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
         logger.info("Creating maintenance record for vehicleId=$vehicleId")
 
-        if (dto.nextServiceDate != null && !dto.nextServiceDate.isAfter(dto.serviceDate)) {
-            throw IllegalArgumentException("Next service date must be after service date.")
+        if (dto.endServiceDate != null && !dto.endServiceDate.isAfter(dto.serviceDate)) {
+            throw IllegalArgumentException("End service date must be after service date.")
+        }
+
+        if (dto.serviceDate.isBefore(LocalDate.now())) {
+            throw IllegalArgumentException("Service date cannot be in the past.")
+        }
+
+        if(maintenanceRepo.isCarAvailable(vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
+            throw IllegalArgumentException("Vehicle is not available for maintenance in the given date range.")
         }
 
         val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
@@ -70,7 +78,7 @@ class MaintenanceService(
             defectDescription = dto.defectDescription,
             maintenanceDescription = dto.maintenanceDescription,
             serviceDate = dto.serviceDate,
-            nextServiceDate = dto.nextServiceDate
+            endServiceDate = dto.endServiceDate
         )
 
         vehicle.addMaintenanceRecord(maintenance)
@@ -101,8 +109,16 @@ class MaintenanceService(
     fun updateMaintenance(vehicleId: Long, maintenanceId: Long, dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
         logger.info("Updating maintenanceId=$maintenanceId for vehicleId=$vehicleId")
 
-        if (dto.nextServiceDate != null && !dto.nextServiceDate.isAfter(dto.serviceDate)) {
-            throw IllegalArgumentException("Next service date must be after service date.")
+        if (dto.endServiceDate != null && !dto.endServiceDate.isAfter(dto.serviceDate)) {
+            throw IllegalArgumentException("End service date must be after service date.")
+        }
+
+        if (dto.serviceDate.isBefore(LocalDate.now())) {
+            throw IllegalArgumentException("Service date cannot be in the past.")
+        }
+
+        if(maintenanceRepo.isCarAvailable(vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
+            throw IllegalArgumentException("Vehicle is not available for maintenance in the given date range.")
         }
 
         val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
@@ -120,7 +136,7 @@ class MaintenanceService(
         maintenance.defectDescription = dto.defectDescription
         maintenance.maintenanceDescription = dto.maintenanceDescription
         maintenance.serviceDate = dto.serviceDate
-        maintenance.nextServiceDate = dto.nextServiceDate
+        maintenance.endServiceDate = dto.endServiceDate
 
         return maintenanceRepo.save(maintenance).toDTO()
     }

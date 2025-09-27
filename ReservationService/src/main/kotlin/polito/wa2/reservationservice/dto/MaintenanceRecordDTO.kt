@@ -8,7 +8,7 @@ data class MaintenanceRecordDTO(
     val defectDescription: String?,
     val maintenanceDescription: String?,
     val serviceDate: LocalDate,
-    val nextServiceDate: LocalDate?
+    val endServiceDate: LocalDate?
 )
 
 fun MaintenanceRecord.toDTO() = MaintenanceRecordDTO(
@@ -16,5 +16,5 @@ fun MaintenanceRecord.toDTO() = MaintenanceRecordDTO(
     defectDescription = this.defectDescription,
     maintenanceDescription = this.maintenanceDescription,
     serviceDate = this.serviceDate,
-    nextServiceDate = this.nextServiceDate
+    endServiceDate = this.endServiceDate
 )

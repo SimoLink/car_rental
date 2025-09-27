@@ -27,7 +27,7 @@ class OutboxService(
             type = type,
         )
 
-        outboxRepository.save(outboxEvent)
+        val cdcOptimization = outboxRepository.save(outboxEvent)
 
         logger.info(
             "createOutboxEvent: Received aggregateType='{}', aggregateId='{}', type='{}'",
@@ -35,6 +35,9 @@ class OutboxService(
             aggregateId,
             type
         )
+
+        outboxRepository.delete(cdcOptimization)
+        logger.info("Deleted outbox event from Reservation Service")
     }
 
 }

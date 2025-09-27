@@ -43,7 +43,7 @@ CREATE TABLE maintenance_records
     defect_description      VARCHAR(255),
     maintenance_description VARCHAR(255),
     service_date            date,
-    next_service_date       date,
+    end_service_date       date,
     CONSTRAINT pk_maintenance_records PRIMARY KEY (maintenance_id)
 );
 

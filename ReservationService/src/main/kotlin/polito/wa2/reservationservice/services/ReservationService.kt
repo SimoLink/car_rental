@@ -22,6 +22,7 @@ import polito.wa2.reservationservice.externals.UserManagementServiceClient // <-
 import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import polito.wa2.reservationservice.repositories.MaintenanceRecordRepository
 
 fun calculateCarLevel(
     costPerDay: Double,
@@ -50,6 +51,7 @@ data class payload(
 class ReservationService(
     private val reservationRepository: polito.wa2.reservationservice.repositories.ReservationRepository,
     private val vehicleRepository: polito.wa2.reservationservice.repositories.VehicleRepository,
+    private val maintenanceRecordRepository: polito.wa2.reservationservice.repositories.MaintenanceRecordRepository,
     // private val restTemplate: RestTemplate,
     // @Value("\${user.service.url}")
     // private val userServiceUrl: String,
@@ -113,6 +115,9 @@ class ReservationService(
 
         if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, 0)) {
             throw VehicleNotAvailable("Vehicle not available")
+        }
+        if(!maintenanceRecordRepository.isCarAvailable(vehicleId,startDate.toLocalDate(),endDate.toLocalDate())) {
+            throw VehicleNotAvailable("Vehicle not available due to maintenance")
         }
         val vehicle = vehicleRepository.lockVehicleById(vehicleId)
             ?: throw NoSuchElementException("Vehicle not found")

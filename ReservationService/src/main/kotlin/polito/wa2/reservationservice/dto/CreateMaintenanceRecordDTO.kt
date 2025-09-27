@@ -8,5 +8,5 @@ data class CreateMaintenanceRecordDTO(
     val maintenanceDescription: String?,
     @field:NotNull
     val serviceDate: LocalDate,
-    val nextServiceDate: LocalDate?
+    val endServiceDate: LocalDate?
 )
