@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize // Import for @PreAuthorize
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
+import java.time.LocalDate
 
 
 @RestController
@@ -262,9 +263,10 @@ class ReservationController(private val reservationService: ReservationService) 
     @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')") // Only Managers and Staff can return reservations
     fun returnReservation(
         @PathVariable reservationId: Long,
-        @RequestBody damage : List<Int>
+        @RequestBody damage : List<Int>,
+        @RequestBody returnDate : LocalDate
     ) {
-        reservationService.returnReservation(reservationId, damage.toTypedArray())
+        reservationService.returnReservation(reservationId, damage.toTypedArray(), returnDate)
     }
 
 }

@@ -65,6 +65,7 @@ CREATE TABLE reservations
     vehicle_id BIGINT NOT NULL,
     status     VARCHAR(255),
     user_id    BIGINT NOT NULL,
+    return_date DATE,
     CONSTRAINT pk_reservations PRIMARY KEY (id)
 );
 

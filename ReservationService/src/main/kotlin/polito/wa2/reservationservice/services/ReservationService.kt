@@ -23,6 +23,7 @@ import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import polito.wa2.reservationservice.repositories.MaintenanceRecordRepository
+import java.time.LocalDate
 
 fun calculateCarLevel(
     costPerDay: Double,
@@ -263,13 +264,14 @@ class ReservationService(
     }
 
     @Transactional
-    fun returnReservation(reservationId: Long, damage: Array<Int>) {
+    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
         if(reservation.status != ReservationStatus.valueOf("IN_USE").name) {
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
         reservation.status = ReservationStatus.COMPLETED.name
+        reservation.returnDate = returnDate
         var delta = 0
         if(damage.isNotEmpty()) {
             damage.forEach {

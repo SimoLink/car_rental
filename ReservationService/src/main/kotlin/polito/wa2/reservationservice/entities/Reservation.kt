@@ -1,6 +1,7 @@
 package polito.wa2.reservationservice.entities
 
 import jakarta.persistence.*
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Entity
@@ -19,5 +20,7 @@ class Reservation (
 
     var status: String,
 
-    var userId: Long
+    var userId: Long,
+
+    var returnDate: LocalDate?
 )
