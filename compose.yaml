@@ -94,6 +94,7 @@ services:
     container_name: car-rental-kafka
     hostname: kafka
     environment:
+      BITNAMI_DEBUG: "true"
       KAFKA_CFG_NODE_ID: 1
       KAFKA_CFG_PROCESS_ROLES: controller,broker
       KAFKA_CFG_LISTENERS: PLAINTEXT_HOST://:9092,CONTROLLER://:9093,PLAINTEXT://:29092

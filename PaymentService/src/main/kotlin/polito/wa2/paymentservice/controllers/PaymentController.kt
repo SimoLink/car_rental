@@ -177,7 +177,7 @@ class PaymentController(
             val userId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (userId!= payment.userId.toString()) {
+            if (userId!= payment.userId) {
                 return ResponseEntity.status(403).build()
             }
         }

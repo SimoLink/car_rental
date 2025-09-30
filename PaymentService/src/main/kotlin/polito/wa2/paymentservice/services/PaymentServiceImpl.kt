@@ -31,7 +31,7 @@ class PaymentServiceImpl(
 
     override fun createPayment(
         reservationId: Long,
-        userId: Long,
+        userId: String,
         amount: BigDecimal,
         carModel: String,
         currency: String
@@ -156,7 +156,7 @@ class PaymentServiceImpl(
         val payment = paymentRepository.findByReservationId(reservationId)
             ?: return false // No payment found for this reservation
 
-        return payment.userId.toString() == userId
+        return payment.userId == userId
     }
 
 }

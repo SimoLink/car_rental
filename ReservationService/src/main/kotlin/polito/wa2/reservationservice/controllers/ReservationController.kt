@@ -43,7 +43,7 @@ class ReservationController(private val reservationService: ReservationService) 
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(defaultValue = "id") sortBy: String,
         @RequestParam(defaultValue = "ASC") sortDirection: String,
-        @RequestParam(required = false) userId: Long?,
+        @RequestParam(required = false) userId: String?,
         @RequestParam(required = false) vehicleId: Long?,
         @RequestParam(required = false) startDate: LocalDateTime?,
         @RequestParam(required = false) endDate: LocalDateTime?,
@@ -58,7 +58,7 @@ class ReservationController(private val reservationService: ReservationService) 
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -135,7 +135,7 @@ class ReservationController(private val reservationService: ReservationService) 
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= reservationDTO.userId.toString()) {
+            if (authUserId!= reservationDTO.userId) {
                 return ResponseEntity.status(403).build()
             }
         }

@@ -22,7 +22,17 @@ const AddPayment: React.FC = () => {
                 const result = await API.getPaymentByReservation(Number(reservationId));
                 setPaymentInfo(result);
             } catch (err: unknown) {
-                toast.error("Error while retrieving amount");
+                let errorMessage = "An unknown error occurred.";
+
+                if (err instanceof Error) {
+                    errorMessage = err.message;
+                }
+
+                // Stampa l'errore nella console per il debugging
+                console.error(errorMessage);
+
+                // Utilizza l'errore per il messaggio di notifica
+                toast.error(`Error while retrieving amount: ${errorMessage}`);
             }
         };
         loadPayment();

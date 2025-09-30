@@ -25,7 +25,7 @@ class ReservationDTO(
     val vehicleId: Long,
 
     @field:NotNull(message = "User ID cannot be blank")
-    val userId: Long,
+    val userId: String,
 
     val status: ReservationStatus,
 

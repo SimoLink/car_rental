@@ -10,7 +10,7 @@ import java.util.Optional
 interface PaymentService {
     fun createPayment(
         reservationId: Long,
-        userId: Long,
+        userId: String,
         amount: BigDecimal,
         carModel: String,
         currency: String)

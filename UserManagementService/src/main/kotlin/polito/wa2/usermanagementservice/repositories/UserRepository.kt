@@ -9,4 +9,5 @@ interface UserRepository: JpaRepository<UserEntity, Long> {
     fun findByRole(role: String) : List<UserEntity>
     fun existsByEmail(email: String): Boolean
     fun findByEmail(email: String) : UserEntity?
+    fun findById(id: String): UserEntity?
 }

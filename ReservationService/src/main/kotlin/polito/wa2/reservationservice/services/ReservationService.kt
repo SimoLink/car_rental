@@ -41,7 +41,7 @@ fun calculateCarLevel(
 @Serializable
 data class payload(
     val reservationId: Long,
-    val userId: Long?,
+    val userId: String?,
     val carModel: String?,
     val price: Double?
 )
@@ -67,7 +67,7 @@ class ReservationService(
         size: Int,
         sortDirection: String,
         sortBy: String,
-        userId: Long?,
+        userId: String?,
         vehicleId: Long?,
         startDate: LocalDateTime?,
         endDate: LocalDateTime? ): List<ReservationDTO> {
@@ -107,7 +107,7 @@ class ReservationService(
 
     @Transactional
     fun createReservation(
-        userId: Long,
+        userId: String,
         vehicleId: Long,
         startDate: LocalDateTime,
         endDate: LocalDateTime
@@ -125,7 +125,7 @@ class ReservationService(
 
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId.toString())
+            userManagementServiceClient.getUserDetails(userId)
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
@@ -172,7 +172,7 @@ class ReservationService(
     @Transactional
     fun updateReservation(
         reservationId: Long,
-        userId: Long,
+        userId: String,
         vehicleId: Long,
         startDate: LocalDateTime,
         endDate: LocalDateTime
@@ -187,7 +187,7 @@ class ReservationService(
         }
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId.toString())
+            userManagementServiceClient.getUserDetails(userId)
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
@@ -281,13 +281,13 @@ class ReservationService(
             delta += 5
         try{
             // USE UserManagementServiceClient for GET
-            userManagementServiceClient.getUserDetails(reservation.userId.toString()) // Use toString() for userId
+            userManagementServiceClient.getUserDetails(reservation.userId) // Use toString() for userId
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: ${reservation.userId}", e)
             throw NoSuchElementException("User with id ${reservation.userId} not found or unreachable service: ${e.message}")
         }
         // USE UserManagementServiceClient for PUT
-        userManagementServiceClient.updateUserReliability(reservation.userId.toString(), delta) // Use toString() for userId
+        userManagementServiceClient.updateUserReliability(reservation.userId, delta) // Use toString() for userId
 
         reservationRepository.save(reservation)
         logger.info("Returned reservation with id $reservationId")
@@ -303,6 +303,6 @@ class ReservationService(
     fun isReservationOwnedBy(reservationId: Long, userId: String): Boolean {
         val reservation = reservationRepository.findByIdOrNull(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
-        return reservation.userId.toString() == userId
+        return reservation.userId == userId
     }
 }

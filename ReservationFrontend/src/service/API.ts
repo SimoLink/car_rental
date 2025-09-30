@@ -697,6 +697,7 @@ async function getPaymentByReservation(reservationId: number) {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
+    console.log(res);
     if (!res.ok) throw new Error("Payment not found");
     return await res.json();
 }

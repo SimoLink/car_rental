@@ -97,7 +97,7 @@ class UserController (private val userService: UserService) {
     )
     @GetMapping("/users/{userId}")
     @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','RESERVATION_SYSTEM')")
-    fun getUserById(@PathVariable userId: Long, authentication: Authentication): ResponseEntity<UserDTO> {
+    fun getUserById(@PathVariable userId: String, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
@@ -107,7 +107,7 @@ class UserController (private val userService: UserService) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -131,7 +131,7 @@ class UserController (private val userService: UserService) {
     )
     @PostMapping("/users")
     @PreAuthorize("hasRole('MANAGER')") // Only Managers can create new users
-    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<Long> {
+    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<String> {
         val newId = userService.createUser(userDTO)
         val location = URI.create("http://localhost:8081/api/v1/users/$newId")
         return ResponseEntity.created(location).body(newId)
@@ -158,7 +158,7 @@ class UserController (private val userService: UserService) {
     @PutMapping("/users/{userId}")
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
-    fun updateUser(@PathVariable userId: Long, @RequestBody @Valid userDTO: UserDTO, authentication: Authentication): ResponseEntity<UserDTO> {
+    fun updateUser(@PathVariable userId: String, @RequestBody @Valid userDTO: UserDTO, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
@@ -168,7 +168,7 @@ class UserController (private val userService: UserService) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -191,7 +191,7 @@ class UserController (private val userService: UserService) {
     @DeleteMapping("/users/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('MANAGER')") // Only Managers can delete users
-    fun deleteUser(@PathVariable userId: Long) {
+    fun deleteUser(@PathVariable userId: String) {
         userService.deleteUser(userId)
     }
 
@@ -215,7 +215,7 @@ class UserController (private val userService: UserService) {
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasRole('MANAGER') or hasRole('RESERVATION_SYSTEM')") // Only Managers can update reliability scores
     fun updateReliabilityScore(
-        @PathVariable userId: Long,
+        @PathVariable userId: String,
         @RequestBody delta: Int
     ): Int {
         return userService.updateReliabilityScore(userId, delta)

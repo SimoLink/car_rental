@@ -57,7 +57,7 @@ class ReservationListener(
                     logger.info("Creating payment for reservation $reservationId")
 
                     val carModel = payload["carModel"] as String
-                    val userId = (payload["userId"] as Number).toLong()
+                    val userId = (payload["userId"] as String)
                     val price = (payload["price"] as Number).toDouble()
                     paymentService.createPayment(
                         reservationId = reservationId,

@@ -6,8 +6,7 @@ import jakarta.persistence.*
 @Table(name = "user_management")
 class UserEntity (
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    val id: Long,
+    val id: String,
 
     @Column(nullable = false, name = "name")
     var name: String,

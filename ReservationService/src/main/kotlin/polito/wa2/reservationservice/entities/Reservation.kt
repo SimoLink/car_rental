@@ -20,7 +20,7 @@ class Reservation (
 
     var status: String,
 
-    var userId: Long,
+    var userId: String,
 
     var returnDate: LocalDate?
 )

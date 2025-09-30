@@ -42,14 +42,14 @@ class UserServiceImpl (private val userRepository: UserRepository) : UserService
         return getAllUsersByRole(RoleType.FLEET_MANAGER)
     }
 
-    override fun getUserById(userId: Long): UserDTO {
+    override fun getUserById(userId: String): UserDTO {
         logger.info("Fetching user with ID: {}", userId)
-        val user = userRepository.findByIdOrNull(userId)
+        val user = userRepository.findById(userId)
             ?: throw NoSuchElementException("User with ID $userId not found")
 
         return user.toDTO()
     }
-    override fun createUser(@Valid userDTO: UserDTO): Long {
+    override fun createUser(@Valid userDTO: UserDTO): String {
         if (userDTO.name.isBlank() || userDTO.email.isBlank() || !userDTO.email.contains("@") || !userDTO.email.contains(".") ||
             userDTO.phoneNumber.isBlank() || userDTO.address.isBlank() || userDTO.dateOfBirth.isBlank()) {
             logger.warn("Basic validation failed for user creation: {}", userDTO.email)
@@ -86,7 +86,7 @@ class UserServiceImpl (private val userRepository: UserRepository) : UserService
     }
 
     override fun updateUser(
-        userId: Long,
+        userId: String,
         @Valid userDTO: UserDTO
     ): UserDTO {
         logger.info("Attempting to update user with ID: {}", userId)
@@ -94,7 +94,7 @@ class UserServiceImpl (private val userRepository: UserRepository) : UserService
             logger.warn("User ID in DTO does not match the provided user ID: {} vs {}", userDTO.id, userId)
             throw IllegalArgumentException("User ID in DTO does not match the provided user ID")
         }
-        val user = userRepository.findByIdOrNull(userId)
+        val user = userRepository.findById(userId)
             ?: throw NoSuchElementException("User with ID $userId not found")
 
         if (userDTO.name.isBlank() || userDTO.email.isBlank() || !userDTO.email.contains("@") || !userDTO.email.contains(".") ||
@@ -138,18 +138,18 @@ class UserServiceImpl (private val userRepository: UserRepository) : UserService
         logger.info("User updated successfully with ID: {}, email: {}, role: {}", updatedUser.id, updatedUser.email, updatedUser.role)
         return updatedUser.toDTO()
     }
-    override fun deleteUser(userId: Long) {
+    override fun deleteUser(userId: String) {
         logger.info("Deleting user with ID: {}", userId)
-        val user = userRepository.findByIdOrNull(userId)
+        val user = userRepository.findById(userId)
             ?: throw NoSuchElementException("User with ID $userId not found")
 
         userRepository.delete(user)
         logger.info("User deleted successfully with ID: {}", userId)
     }
 
-    override fun updateReliabilityScore(userId: Long, delta: Int): Int {
+    override fun updateReliabilityScore(userId: String, delta: Int): Int {
         logger.info("Updating reliability score for user with ID: {} by delta: {}", userId, delta)
-        val user = userRepository.findByIdOrNull(userId)
+        val user = userRepository.findById(userId)
             ?: throw NoSuchElementException("User with ID $userId not found")
 
         if (user.role != RoleType.CUSTOMER.toString()) {
