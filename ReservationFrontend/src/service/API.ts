@@ -697,9 +697,48 @@ async function getPaymentByReservation(reservationId: number) {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
-    console.log(res);
     if (!res.ok) throw new Error("Payment not found");
     return await res.json();
+}
+
+
+async function getAvailableVehicles(
+    startDate: string,
+    endDate: string,
+    page: number,
+    size: number,
+    key: string,
+    order: string
+): Promise<VehicleInt[] | undefined> {
+
+    const params = new URLSearchParams({
+        startDate: startDate,
+        endDate: endDate,
+        page: page.toString(),
+        size: size.toString()
+    });
+
+    if (key !== '') params.append("sortBy", key);
+    if (order !== '') params.append("sortDirection", order);
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/vehicles/available?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail,
+            status: response.status,
+        };
+    }
+    return await response.json();
 }
 
 const API = {
@@ -734,7 +773,8 @@ const API = {
     returnReservation,
     createPayment,
     getPayment,
-    getPaymentByReservation
+    getPaymentByReservation,
+    getAvailableVehicles
 }
 
 export default API;

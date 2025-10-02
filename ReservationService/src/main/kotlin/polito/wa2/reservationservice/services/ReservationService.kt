@@ -22,8 +22,6 @@ import polito.wa2.reservationservice.externals.UserManagementServiceClient // <-
 import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
-import polito.wa2.reservationservice.repositories.MaintenanceRecordRepository
-import java.time.LocalDate
 
 fun calculateCarLevel(
     costPerDay: Double,
@@ -41,7 +39,7 @@ fun calculateCarLevel(
 @Serializable
 data class payload(
     val reservationId: Long,
-    val userId: String?,
+    val userId: Long?,
     val carModel: String?,
     val price: Double?
 )
@@ -52,7 +50,6 @@ data class payload(
 class ReservationService(
     private val reservationRepository: polito.wa2.reservationservice.repositories.ReservationRepository,
     private val vehicleRepository: polito.wa2.reservationservice.repositories.VehicleRepository,
-    private val maintenanceRecordRepository: polito.wa2.reservationservice.repositories.MaintenanceRecordRepository,
     // private val restTemplate: RestTemplate,
     // @Value("\${user.service.url}")
     // private val userServiceUrl: String,
@@ -67,7 +64,7 @@ class ReservationService(
         size: Int,
         sortDirection: String,
         sortBy: String,
-        userId: String?,
+        userId: Long?,
         vehicleId: Long?,
         startDate: LocalDateTime?,
         endDate: LocalDateTime? ): List<ReservationDTO> {
@@ -107,7 +104,7 @@ class ReservationService(
 
     @Transactional
     fun createReservation(
-        userId: String,
+        userId: Long,
         vehicleId: Long,
         startDate: LocalDateTime,
         endDate: LocalDateTime
@@ -117,15 +114,12 @@ class ReservationService(
         if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, 0)) {
             throw VehicleNotAvailable("Vehicle not available")
         }
-        if(!maintenanceRecordRepository.isCarAvailable(vehicleId,startDate.toLocalDate(),endDate.toLocalDate())) {
-            throw VehicleNotAvailable("Vehicle not available due to maintenance")
-        }
         val vehicle = vehicleRepository.lockVehicleById(vehicleId)
             ?: throw NoSuchElementException("Vehicle not found")
 
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId)
+            userManagementServiceClient.getUserDetails(userId.toString())
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
@@ -172,7 +166,7 @@ class ReservationService(
     @Transactional
     fun updateReservation(
         reservationId: Long,
-        userId: String,
+        userId: Long,
         vehicleId: Long,
         startDate: LocalDateTime,
         endDate: LocalDateTime
@@ -187,7 +181,7 @@ class ReservationService(
         }
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId)
+            userManagementServiceClient.getUserDetails(userId.toString())
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
@@ -205,6 +199,8 @@ class ReservationService(
         if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, reservationId)) {
             throw VehicleNotAvailable("Vehicle with id $vehicleId is not available for the selected dates.")
         }
+
+        reservation.vehicle = vehicle
 
         reservation.startDate = startDate
         reservation.endDate = endDate
@@ -264,30 +260,29 @@ class ReservationService(
     }
 
     @Transactional
-    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate) {
+    fun returnReservation(reservationId: Long, damage: Array<Int>) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
         if(reservation.status != ReservationStatus.valueOf("IN_USE").name) {
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
         reservation.status = ReservationStatus.COMPLETED.name
-        reservation.returnDate = returnDate
         var delta = 0
         if(damage.isNotEmpty()) {
             damage.forEach {
-                it -> delta -= it
+                    it -> delta -= it
             }
         }else
             delta += 5
         try{
             // USE UserManagementServiceClient for GET
-            userManagementServiceClient.getUserDetails(reservation.userId) // Use toString() for userId
+            userManagementServiceClient.getUserDetails(reservation.userId.toString()) // Use toString() for userId
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: ${reservation.userId}", e)
             throw NoSuchElementException("User with id ${reservation.userId} not found or unreachable service: ${e.message}")
         }
         // USE UserManagementServiceClient for PUT
-        userManagementServiceClient.updateUserReliability(reservation.userId, delta) // Use toString() for userId
+        userManagementServiceClient.updateUserReliability(reservation.userId.toString(), delta) // Use toString() for userId
 
         reservationRepository.save(reservation)
         logger.info("Returned reservation with id $reservationId")
@@ -303,6 +298,6 @@ class ReservationService(
     fun isReservationOwnedBy(reservationId: Long, userId: String): Boolean {
         val reservation = reservationRepository.findByIdOrNull(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
-        return reservation.userId == userId
+        return reservation.userId.toString() == userId
     }
 }

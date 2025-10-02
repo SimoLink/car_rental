@@ -11,7 +11,7 @@ import { useUser } from "./UserContext.tsx";
 
 const AddReservation: React.FC = () => {
     const navigate = useNavigate();
-    const user = useUser(); // Get the current user from context
+    const user = useUser();
 
     const [showVehicleModal, setShowVehicleModal] = useState(false);
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
@@ -31,19 +31,15 @@ const AddReservation: React.FC = () => {
         status: 'CONFIRMED'
     });
 
-    // Determine if the user is a manager or staff
     const givenName = user?.principal?.attributes?.given_name || "";
-
     const isManagerOrStaff = givenName === "Manager" || givenName === "Staff";
 
-
     useEffect(() => {
-        // If the user is loaded and is a customer, set their ID automatically
-        if (user && !isManagerOrStaff && user.id) {
-            setReservation(prev => ({ ...prev, userId: user.id }));
+        if (user && !isManagerOrStaff && user.principal?.subject) {
+            setReservation(prev => ({ ...prev, userId: 2 }));
+            //setReservation(prev => ({ ...prev, userId: user.principal.subject }));
         }
     }, [user, isManagerOrStaff]);
-
 
     const openUserModal = async () => {
         try {
@@ -60,21 +56,22 @@ const AddReservation: React.FC = () => {
     };
 
     const openVehicleModal = async () => {
+        if (!reservation.startDate || !reservation.endDate || new Date(reservation.endDate) <= new Date(reservation.startDate)) {
+            toast.error("Please select a valid start and end date first.");
+            return;
+        }
+
         try {
-            const carModels = await API.getAllCarModels(
+            const vehicles = await API.getAvailableVehicles(
+                reservation.startDate,
+                reservation.endDate,
                 0,
                 100,
-                '',
-                '',
-                '',
-                '',
-                '',
-                null,
-                null,
-                ''
+                'licensePlate',
+                'ASC'
             );
 
-            const vehicles = await API.getAllVehicles(0, 100, null, "AVAILABLE", '', 'licensePlate', 'ASC');
+            const carModels = await API.getAllCarModels(0, 100, '', '', '', '', '', null, null, '');
 
             if (vehicles && carModels) {
                 const vehiclesWithDetails = vehicles.map(vehicle => {
@@ -83,10 +80,16 @@ const AddReservation: React.FC = () => {
                 });
                 setAvailableVehicles(vehiclesWithDetails as VehicleWithDetails[]);
                 setShowVehicleModal(true);
+            } else {
+                setAvailableVehicles([]);
+                setShowVehicleModal(true);
             }
         } catch (error: unknown) {
             if (error instanceof Error) {
                 toast.error(`Error loading vehicles: ${error.message}`);
+            } else if (typeof error === 'object' && error !== null && 'message' in error) {
+                const err = error as { message: string; status: number };
+                toast.error(`Error loading vehicles: ${err.message} (Status: ${err.status})`);
             } else {
                 toast.error("Error loading vehicles.");
             }
@@ -94,11 +97,23 @@ const AddReservation: React.FC = () => {
     };
 
     const handleChange = (field: keyof Reservation, value: string | number) => {
-        setReservation(prev => ({ ...prev, [field]: value }));
+        setReservation(prev => {
+            const newState = { ...prev, [field]: value };
+            if (field === 'startDate' || field === 'endDate') {
+                newState.vehicleId = 0;
+                setSelectedVehicleModel('');
+            }
+            return newState;
+        });
     };
 
     const handleSubmit = async () => {
         try {
+            console.log("Submitting reservation:", reservation);
+            if (!reservation.userId) {
+                toast.error("User ID is missing. Cannot create reservation.");
+                return;
+            }
             const created = await API.addReservation(reservation);
             toast.success(`Reservation #${created.reservationId} created!`);
             navigate(`/ui/reservations/${created.reservationId}`);
@@ -120,6 +135,8 @@ const AddReservation: React.FC = () => {
         }
     };
 
+    const isDateRangeValid = reservation.startDate && reservation.endDate && new Date(reservation.endDate) > new Date(reservation.startDate);
+
     return (
         <div className="form-container">
             <h2 className="form-container-title">
@@ -130,7 +147,6 @@ const AddReservation: React.FC = () => {
             <Form>
                 <Row>
                     <Col md={4}>
-                        {/* Conditionally render the user selection field */}
                         {isManagerOrStaff && (
                             <Form.Group className="mb-3">
                                 <Form.Label>User</Form.Label>
@@ -152,11 +168,22 @@ const AddReservation: React.FC = () => {
                                 <Form.Control
                                     type="text"
                                     value={selectedVehicleModel}
-                                    placeholder="Click 'Select' to choose vehicle"
+                                    placeholder={isDateRangeValid ? "Click 'Select' to choose vehicle" : "Select dates first"}
                                     readOnly
                                 />
-                                <Button variant="primary" onClick={openVehicleModal}>Select</Button>
+                                <Button
+                                    variant="primary"
+                                    onClick={openVehicleModal}
+                                    disabled={!isDateRangeValid}
+                                >
+                                    Select
+                                </Button>
                             </div>
+                            {!isDateRangeValid && (
+                                <Form.Text className="text-muted">
+                                    Please select a valid start and end date to enable vehicle selection.
+                                </Form.Text>
+                            )}
                         </Form.Group>
                     </Col>
                     <Col md={4}>
@@ -174,7 +201,7 @@ const AddReservation: React.FC = () => {
                             <Form.Control
                                 type="datetime-local"
                                 value={reservation.endDate}
-                                min={reservation.startDate}
+                                min={reservation.startDate || new Date().toISOString().slice(0, 16)}
                                 onChange={(e) => handleChange("endDate", e.target.value)}
                             />
                         </Form.Group>
@@ -182,10 +209,9 @@ const AddReservation: React.FC = () => {
                 </Row>
             </Form>
 
-            {/* Modals remain unchanged */}
             <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="xl">
                 <Modal.Header closeButton>
-                    <Modal.Title>Select a Vehicle</Modal.Title>
+                    <Modal.Title>Select an Available Vehicle</Modal.Title>
                 </Modal.Header>
                 <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                     <Form.Group className="mb-3" controlId="vehicleSearch">
@@ -197,57 +223,62 @@ const AddReservation: React.FC = () => {
                             autoFocus
                         />
                     </Form.Group>
-                    <Table striped bordered hover responsive>
-                        <thead>
-                        <tr>
-                            <th>Model</th>
-                            <th>Brand</th>
-                            <th>Year</th>
-                            <th>Engine</th>
-                            <th>Transmission</th>
-                            <th>Seats</th>
-                            <th>Doors</th>
-                            <th>Air Conditioning</th>
-                            <th>Infotainment</th>
-                            <th>Daily Cost (€)</th>
-                            <th></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {availableVehicles.filter(v =>
-                            (v.carModelDetails.model?.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
-                                v.carModelDetails.brand?.toLowerCase().includes(vehicleSearch.toLowerCase()))
-                        ).map((v) => (
-                            <tr key={v.vehicleId}>
-                                <td>{v.carModelDetails.model}</td>
-                                <td>{v.carModelDetails.brand}</td>
-                                <td>{v.carModelDetails.modelYear}</td>
-                                <td>{v.carModelDetails.engineType}</td>
-                                <td>{v.carModelDetails.transmissionType}</td>
-                                <td>{v.carModelDetails.seatingCapacity}</td>
-                                <td>{v.carModelDetails.numberOfDoors}</td>
-                                <td>{v.carModelDetails.airConditioning ? '✅' : '❌'}</td>
-                                <td>{v.carModelDetails.infotainmentOptions.join(", ")}</td>
-                                <td>{v.carModelDetails.costPerDay}</td>
-                                <td>
-                                    <Button
-                                        size="sm"
-                                        variant="success"
-                                        onClick={() => {
-                                            setReservation(prev => ({ ...prev, vehicleId: v.vehicleId }));
-                                            setSelectedVehicleModel(`${v.carModelDetails.brand} ${v.carModelDetails.model}`);
-                                            setShowVehicleModal(false);
-                                        }}
-                                    >
-                                        Select
-                                    </Button>
-                                </td>
+                    {availableVehicles.length > 0 ? (
+                        <Table striped bordered hover responsive>
+                            <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>Brand</th>
+                                <th>Year</th>
+                                <th>Engine</th>
+                                <th>Transmission</th>
+                                <th>Seats</th>
+                                <th>Doors</th>
+                                <th>Air Conditioning</th>
+                                <th>Infotainment</th>
+                                <th>Daily Cost (€)</th>
+                                <th></th>
                             </tr>
-                        ))}
-                        </tbody>
-                    </Table>
+                            </thead>
+                            <tbody>
+                            {availableVehicles.filter(v =>
+                                (v.carModelDetails.model?.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                    v.carModelDetails.brand?.toLowerCase().includes(vehicleSearch.toLowerCase()))
+                            ).map((v) => (
+                                <tr key={v.vehicleId}>
+                                    <td>{v.carModelDetails.model}</td>
+                                    <td>{v.carModelDetails.brand}</td>
+                                    <td>{v.carModelDetails.modelYear}</td>
+                                    <td>{v.carModelDetails.engineType}</td>
+                                    <td>{v.carModelDetails.transmissionType}</td>
+                                    <td>{v.carModelDetails.seatingCapacity}</td>
+                                    <td>{v.carModelDetails.numberOfDoors}</td>
+                                    <td>{v.carModelDetails.airConditioning ? '✅' : '❌'}</td>
+                                    <td>{v.carModelDetails.infotainmentOptions.join(", ")}</td>
+                                    <td>{v.carModelDetails.costPerDay}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setReservation(prev => ({ ...prev, vehicleId: v.vehicleId }));
+                                                setSelectedVehicleModel(`${v.carModelDetails.brand} ${v.carModelDetails.model}`);
+                                                setShowVehicleModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </Table>
+                    ) : (
+                        <p className="text-center">No vehicles available for the selected time period.</p>
+                    )}
                 </Modal.Body>
             </Modal>
+
             <Modal show={showUserModal} onHide={() => setShowUserModal(false)} size="lg">
                 <Modal.Header closeButton>
                     <Modal.Title>Select a User</Modal.Title>
@@ -304,6 +335,7 @@ const AddReservation: React.FC = () => {
                     </Table>
                 </Modal.Body>
             </Modal>
+
         </div>
     );
 };
