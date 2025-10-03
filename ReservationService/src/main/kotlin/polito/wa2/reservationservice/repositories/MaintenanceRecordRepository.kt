@@ -14,8 +14,8 @@ interface MaintenanceRecordRepository : JpaRepository<MaintenanceRecord, Long>, 
         SELECT CASE WHEN COUNT(m) = 0 THEN true ELSE false END
         FROM MaintenanceRecord m
         WHERE m.vehicle.vehicleId = :vehicleId
-        AND m.serviceDate < :endDate
-        AND m.endServiceDate > :startDate
+        AND m.serviceDate < :to
+        AND m.endServiceDate > :from
     """)
     fun isCarAvailable(
         vehicleId: Long,

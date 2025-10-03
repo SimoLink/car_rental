@@ -61,7 +61,7 @@ class MaintenanceService(
             throw IllegalArgumentException("Service date cannot be in the past.")
         }
 
-        if(maintenanceRepo.isCarAvailable(dto.vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
+        if(!maintenanceRepo.isCarAvailable(dto.vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
             throw IllegalArgumentException("Vehicle is not available for maintenance in the given date range.")
         }
 
@@ -76,6 +76,8 @@ class MaintenanceService(
             serviceDate = dto.serviceDate,
             endServiceDate = dto.endServiceDate
         )
+
+        logger.info("Saving maintenance record for vehicleId=${dto.vehicleId}")
 
         vehicle.addMaintenanceRecord(maintenance)
         vehicleRepo.save(vehicle)
