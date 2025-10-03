@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
 
 data class CreateMaintenanceRecordDTO(
+    @field:NotNull
+    val vehicleId: Long,
     val defectDescription: String?,
     val maintenanceDescription: String?,
     @field:NotNull

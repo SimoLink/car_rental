@@ -21,13 +21,13 @@ class MaintenanceService(
     private val logger = LoggerFactory.getLogger(MaintenanceService::class.java)
 
     fun getFilteredMaintenances(
-        vehicleId: Long,
+        vehicleId: Long?,
         from: LocalDate?,
         to: LocalDate?,
         pageable: Pageable
     ): List<MaintenanceRecordDTO> {
 
-        logger.info("Fetching maintenances with filters for vehicleId=$vehicleId")
+        logger.info("Fetching maintenances with filters")
 
         if (from != null && to != null && from.isAfter(to)) {
             throw IllegalArgumentException("'from' date cannot be after 'to' date.")
@@ -36,10 +36,10 @@ class MaintenanceService(
         if (pageable.pageSize > 100) {
             throw IllegalArgumentException("Invalid page size. Must be between 1 and 100.")
         }
-
-        vehicleRepo.findById(vehicleId).orElseThrow {
-            NoSuchElementException("Vehicle with id $vehicleId not found")
-        }
+        if(vehicleId != null)
+            vehicleRepo.findById(vehicleId).orElseThrow {
+                NoSuchElementException("Vehicle with id $vehicleId not found")
+            }
 
         val spec = MaintenanceSpecification.buildMaintenanceSpecification(vehicleId, from, to)
         val page = maintenanceRepo.findAll(spec, pageable)
@@ -50,8 +50,8 @@ class MaintenanceService(
 
 
 
-    fun createMaintenance(vehicleId: Long, dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
-        logger.info("Creating maintenance record for vehicleId=$vehicleId")
+    fun createMaintenance(dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
+        logger.info("Creating maintenance record for vehicleId=${dto.vehicleId}")
 
         if (dto.endServiceDate != null && !dto.endServiceDate.isAfter(dto.serviceDate)) {
             throw IllegalArgumentException("End service date must be after service date.")
@@ -61,16 +61,12 @@ class MaintenanceService(
             throw IllegalArgumentException("Service date cannot be in the past.")
         }
 
-        if(maintenanceRepo.isCarAvailable(vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
+        if(maintenanceRepo.isCarAvailable(dto.vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
             throw IllegalArgumentException("Vehicle is not available for maintenance in the given date range.")
         }
 
-        val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
-            NoSuchElementException("Vehicle with id $vehicleId not found")
-        }
-
-        if (vehicle.status != VehicleStatus.UNDER_MAINTENANCE) {
-            vehicle.status = VehicleStatus.UNDER_MAINTENANCE
+        val vehicle = vehicleRepo.findById(dto.vehicleId).orElseThrow {
+            NoSuchElementException("Vehicle with id ${dto.vehicleId} not found")
         }
 
         val maintenance = MaintenanceRecord(
@@ -88,26 +84,19 @@ class MaintenanceService(
         return maintenance.toDTO()
     }
 
-    fun getMaintenanceById(vehicleId: Long, maintenanceId: Long): MaintenanceRecordDTO {
-        logger.info("Fetching maintenanceId=$maintenanceId for vehicleId=$vehicleId")
+    fun getMaintenanceById(maintenanceId: Long): MaintenanceRecordDTO {
+        logger.info("Fetching maintenanceId=$maintenanceId")
 
-        val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
-            NoSuchElementException("Vehicle with id $vehicleId not found")
-        }
 
         val maintenance = maintenanceRepo.findById(maintenanceId).orElseThrow {
             NoSuchElementException("Maintenance record with id $maintenanceId not found")
         }
 
-        if (maintenance.vehicle.vehicleId != vehicle.vehicleId) {
-            throw IllegalArgumentException("Maintenance record does not belong to vehicle $vehicleId")
-        }
-
         return maintenance.toDTO()
     }
 
-    fun updateMaintenance(vehicleId: Long, maintenanceId: Long, dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
-        logger.info("Updating maintenanceId=$maintenanceId for vehicleId=$vehicleId")
+    fun updateMaintenance(maintenanceId: Long, dto: CreateMaintenanceRecordDTO): MaintenanceRecordDTO {
+        logger.info("Updating maintenanceId=$maintenanceId for vehicleId=${dto.vehicleId}")
 
         if (dto.endServiceDate != null && !dto.endServiceDate.isAfter(dto.serviceDate)) {
             throw IllegalArgumentException("End service date must be after service date.")
@@ -117,12 +106,12 @@ class MaintenanceService(
             throw IllegalArgumentException("Service date cannot be in the past.")
         }
 
-        if(maintenanceRepo.isCarAvailable(vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
+        if(maintenanceRepo.isCarAvailable(dto.vehicleId,dto.serviceDate,dto.endServiceDate ?: dto.serviceDate)){
             throw IllegalArgumentException("Vehicle is not available for maintenance in the given date range.")
         }
 
-        val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
-            NoSuchElementException("Vehicle with id $vehicleId not found")
+        val vehicle = vehicleRepo.findById(dto.vehicleId).orElseThrow {
+            NoSuchElementException("Vehicle with id $dto.vehicleId not found")
         }
 
         val maintenance = maintenanceRepo.findById(maintenanceId).orElseThrow {
@@ -130,7 +119,7 @@ class MaintenanceService(
         }
 
         if (maintenance.vehicle.vehicleId != vehicle.vehicleId) {
-            throw IllegalArgumentException("Maintenance record does not belong to vehicle $vehicleId")
+            throw IllegalArgumentException("Maintenance record does not belong to vehicle $dto.vehicleId")
         }
 
         maintenance.defectDescription = dto.defectDescription
@@ -139,6 +128,19 @@ class MaintenanceService(
         maintenance.endServiceDate = dto.endServiceDate
 
         return maintenanceRepo.save(maintenance).toDTO()
+    }
+
+    fun changeVehicleStatus(vehicleId: Long, status: String): String {
+        logger.info("Changing status for vehicleId=$vehicleId")
+
+        val vehicle = vehicleRepo.findById(vehicleId).orElseThrow {
+            NoSuchElementException("Vehicle with id $vehicleId not found")
+        }
+
+        vehicle.status = VehicleStatus.valueOf(status)
+        vehicleRepo.save(vehicle)
+
+        return "Vehicle status changed"
     }
 
 }
