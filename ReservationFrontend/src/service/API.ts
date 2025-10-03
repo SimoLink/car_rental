@@ -1,6 +1,5 @@
 const url = 'http://localhost:8084';
-import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User} from '../utils/interfaces';
-
+import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload} from '../utils/interfaces';
 function getCookie(name: string): string {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);
@@ -221,56 +220,71 @@ async function deleteVehicle(id: number) {
     return;
 }
 
-async function getMaintenance(id_vehicle: number,id_maintenance:number): Promise<MaintenanceRecord | undefined> {
+async function getMaintenance(id_maintenance: number): Promise<MaintenanceRecord | undefined> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances/${id_maintenance}`, {
+    const response = await fetch(`${url}/api/v1/maintenance/${id_maintenance}`, {
         method: 'GET',
         credentials: 'include',
         headers: {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
+
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to fetch maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
+async function getAllMaintenance(
+    id_vehicle: number | null,
+    from: string,
+    to: string,
+    page: number,
+    size: number,
+    sortBy: string,
+    sortDirection: string
+): Promise<MaintenanceRecord[] | undefined> {
 
-async function getAllMaintenance(id_vehicle: number, from:string,to: string,page:number,size:number,key:string,order:string): Promise<MaintenanceRecord[] | undefined> {
-    const params = new URLSearchParams({ page: page.toString(), size: size.toString() });
-    if (from !== '') params.append("from", from);
-    if (to !== '') params.append("to", to);
-    if (key !== '') params.append("sortBy", key);
-    if (order !== '') params.append("sortDirection", order);
+    const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString()
+    });
+
+    if (id_vehicle !== null) params.append("vehicleId", id_vehicle.toString());
+    if (from) params.append("from", from);
+    if (to) params.append("to", to);
+    if (sortBy) params.append("sortBy", sortBy);
+    if (sortDirection) params.append("sortDirection", sortDirection);
 
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances?${params.toString()}`, {
+    const response = await fetch(`${url}/api/v1/maintenance?${params.toString()}`, {
         method: 'GET',
         credentials: 'include',
         headers: {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
+
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to fetch maintenance records',
             status: response.status,
         };
     }
     return await response.json();
 }
 
-async function addMaintenance(id_vehicle: number, maintenance: MaintenanceRecord) {
+async function addMaintenance(maintenance: CreateMaintenancePayload): Promise<MaintenanceRecord> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances`, {
+    const response = await fetch(`${url}/api/v1/maintenance`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -283,36 +297,56 @@ async function addMaintenance(id_vehicle: number, maintenance: MaintenanceRecord
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to add maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
 
-async function updateMaintenance(id_vehicle: number,maintenance: MaintenanceRecord) {
+async function updateMaintenance(id_maintenance: number, maintenanceData: CreateMaintenancePayload): Promise<MaintenanceRecord> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances/${maintenance.maintenanceId}`, {
+    const response = await fetch(`${url}/api/v1/maintenance/${id_maintenance}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
             'X-XSRF-TOKEN': xsrfToken,
         },
-        body: JSON.stringify(maintenance)
+        body: JSON.stringify(maintenanceData)
     });
 
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to update maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
 
+async function changeVehicleStatus(vehicleId: number, status: string): Promise<void> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+    const params = new URLSearchParams({ status });
+
+    const response = await fetch(`${url}/api/v1/maintenance/updateStatus/${vehicleId}?${params.toString()}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to change vehicle status',
+            status: response.status,
+        };
+    }
+}
 async function getNotes(id: number, page:number, size: number, from:string,to: string,author:string ,key:string,order:string): Promise<NoteInt[] | undefined> {
     const params = new URLSearchParams({ page: page.toString(), size: size.toString() });
 
@@ -774,7 +808,8 @@ const API = {
     createPayment,
     getPayment,
     getPaymentByReservation,
-    getAvailableVehicles
+    getAvailableVehicles,
+    changeVehicleStatus
 }
 
 export default API;

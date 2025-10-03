@@ -36,8 +36,16 @@ export interface MaintenanceRecord {
     vehicleId: number;
     defectDescription?: string;
     maintenanceDescription?: string;
-    serviceDate: string; // ISO date string
-    nextServiceDate?: string; // optional, ISO date string
+    serviceDate: string;
+    endServiceDate?: string;
+}
+
+export interface CreateMaintenancePayload {
+    vehicleId: number;
+    defectDescription?: string;
+    maintenanceDescription?: string;
+    serviceDate: string;
+    endServiceDate?: string;
 }
 
 export interface CarModel {
