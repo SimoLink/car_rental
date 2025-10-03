@@ -85,6 +85,16 @@ spring:
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, vehicles
 
+          # Maintenance Management Service (port 8080)
+          - id: maintenancemanagement_route
+            uri: http://localhost:8080
+            predicates:
+              - Path=/api/v1/maintenances/**, /api/v1/maintenance/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, maintenancemanagement
+
           # Payment Management Service (port 8082)
           - id: paymentmanagement_route
             uri: http://localhost:8082
@@ -94,6 +104,16 @@ spring:
               - RewritePath=/api/v1/orders(?<segment>.*), /api/v1/orders${segment}
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, orders
+
+          # Tracking Management Service (port 8085)
+          - id: trackingmanagement_route
+            uri: http://localhost:8085
+            predicates:
+              - Path=/api/v1/trackings/**, /api/v1/tracking/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, trackingmanagement
 
           # Frontend UI Redirect (port 5173) - Nota: la direttiva del lab mostra un redirect in un altro modo
           # Devi verificare come il Lab gestisce i redirect con Gateway MVC. L'esempio che hai dato mostra:

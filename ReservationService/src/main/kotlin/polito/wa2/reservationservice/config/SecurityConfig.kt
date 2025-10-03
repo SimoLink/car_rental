@@ -50,8 +50,8 @@ class SecurityConfig {
                 // POST, PUT, DELETE, PATCH /api/v1/vehicles - Restricted to Staff/Managers/Fleet Managers
                 auth.requestMatchers("/api/v1/vehicles/**").hasAnyRole("MANAGER", "STAFF", "FLEET_MANAGER")
                 // More granular control for nested resources like notes and maintenances
-                auth.requestMatchers("/api/v1/vehicles/*/notes", "/api/v1/vehicles/*/maintenances").hasAnyRole("MANAGER", "STAFF", "FLEET_MANAGER")
-                auth.requestMatchers("/api/v1/vehicles/*/notes/*", "/api/v1/vehicles/*/maintenances/*").hasAnyRole("MANAGER", "STAFF", "FLEET_MANAGER")
+                auth.requestMatchers("/api/v1/vehicles/*/notes", "/api/v1/maintenances").hasAnyRole("MANAGER", "STAFF", "FLEET_MANAGER")
+                auth.requestMatchers("/api/v1/vehicles/*/notes/*", "/api/v1/maintenances/*").hasAnyRole("MANAGER", "STAFF", "FLEET_MANAGER")
 
 
                 // ReservationController paths
