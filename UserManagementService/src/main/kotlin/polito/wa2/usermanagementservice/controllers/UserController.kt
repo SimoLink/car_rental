@@ -115,27 +115,27 @@ class UserController (private val userService: UserService) {
         return ResponseEntity.ok(userService.getUserById(userId))
     }
 
-    @Operation(summary = "Create a new User",
-        description = "Create a new User")
-    @ApiResponse(
-        responseCode = "201", description = "User created successfully"
-    )
-    @ApiResponse(
-        responseCode = "400", description = "Invalid request parameters"
-    )
-    @ApiResponse(
-        responseCode = "409", description = "Email already existing"
-    )
-    @ApiResponse(
-        responseCode = "500", description = "Internal server error"
-    )
-    @PostMapping("/users")
-    @PreAuthorize("hasRole('MANAGER')") // Only Managers can create new users
-    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<String> {
-        val newId = userService.createUser(userDTO)
-        val location = URI.create("http://localhost:8081/api/v1/users/$newId")
-        return ResponseEntity.created(location).body(newId)
-    }
+//    @Operation(summary = "Create a new User",
+//        description = "Create a new User")
+//    @ApiResponse(
+//        responseCode = "201", description = "User created successfully"
+//    )
+//    @ApiResponse(
+//        responseCode = "400", description = "Invalid request parameters"
+//    )
+//    @ApiResponse(
+//        responseCode = "409", description = "Email already existing"
+//    )
+//    @ApiResponse(
+//        responseCode = "500", description = "Internal server error"
+//    )
+//    @PostMapping("/users")
+//    @PreAuthorize("hasRole('MANAGER')") // Only Managers can create new users
+//    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<String> {
+//        val newId = userService.createUser(userDTO)
+//        val location = URI.create("http://localhost:8081/api/v1/users/$newId")
+//        return ResponseEntity.created(location).body(newId)
+//    }
 
 
     @Operation(summary = "Update an existing user",
@@ -176,24 +176,24 @@ class UserController (private val userService: UserService) {
         return ResponseEntity.ok(userService.updateUser(userId, userDTO))
     }
 
-
-    @Operation(summary = "Delete a user",
-        description = "Delete a user by its ID")
-    @ApiResponse(
-        responseCode = "204", description = "User deleted successfully"
-    )
-    @ApiResponse(
-        responseCode = "404", description = "User not found"
-    )
-    @ApiResponse(
-        responseCode = "500", description = "Internal server error"
-    )
-    @DeleteMapping("/users/{userId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('MANAGER')") // Only Managers can delete users
-    fun deleteUser(@PathVariable userId: String) {
-        userService.deleteUser(userId)
-    }
+// DA DECIDERE SE IMPLEMENTARLO O NO
+//    @Operation(summary = "Delete a user",
+//        description = "Delete a user by its ID")
+//    @ApiResponse(
+//        responseCode = "204", description = "User deleted successfully"
+//    )
+//    @ApiResponse(
+//        responseCode = "404", description = "User not found"
+//    )
+//    @ApiResponse(
+//        responseCode = "500", description = "Internal server error"
+//    )
+//    @DeleteMapping("/users/{userId}")
+//    @ResponseStatus(HttpStatus.NO_CONTENT)
+//    @PreAuthorize("hasRole('MANAGER')") // Only Managers can delete users
+//    fun deleteUser(@PathVariable userId: String) {
+//        userService.deleteUser(userId)
+//    }
 
     @Operation(
         summary = "Update a customer's reliability score",

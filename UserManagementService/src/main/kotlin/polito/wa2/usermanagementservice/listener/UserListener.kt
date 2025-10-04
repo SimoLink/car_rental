@@ -7,10 +7,12 @@ import org.springframework.kafka.support.Acknowledgment
 import org.springframework.kafka.support.KafkaHeaders
 import org.springframework.messaging.handler.annotation.Header
 import org.springframework.stereotype.Component
+import polito.wa2.usermanagementservice.entities.UserEntity
+import polito.wa2.usermanagementservice.services.UserService
 import java.time.Duration
 
 @Component
-class UserListener {
+class UserListener (private val userService: UserService) {
 
     private val logger= LoggerFactory.getLogger(javaClass)
 
@@ -33,8 +35,11 @@ class UserListener {
             val userId = node["user_id"].asText()
             val userName = node["user_name"].asText()
 
-            logger.info("Received user event: $userId, $userName")
             // Acknowledge the message after processing
+
+            logger.info("Received user event: $userId, $userName")
+            userService.createKeycloakUser(userId, userName)
+
             ack.acknowledge()
         } catch (e: Exception){
             logger.error("Error processing user event: ${e.message}")

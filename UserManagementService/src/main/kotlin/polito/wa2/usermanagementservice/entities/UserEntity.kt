@@ -8,11 +8,11 @@ class UserEntity (
     @Id
     val id: String,
 
-    @Column(nullable = false, name = "name")
+    @Column("name")
     var name: String,
     @Column(nullable = false, unique = true, name = "email")
     var email: String,
-    @Column(nullable = false, name = "phone_number")
+    @Column(name = "phone_number")
     var phoneNumber: String,
 
     @Column(name = "address")
