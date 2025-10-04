@@ -23,8 +23,7 @@ import org.springframework.security.access.prepost.PreAuthorize // Import for @P
 @Tag(name = "Vehicles", description = "Vehicle management and maintenance API")
 class VehicleController(
     private val noteService: NoteService,
-    private val maintenanceService: MaintenanceService,
-    private val vehicleService: VehicleService,
+    private val vehicleService: VehicleService
 ) {
 
     @Operation(
@@ -190,86 +189,7 @@ class VehicleController(
             .body(createdNote)
     }
 
-    @Operation(
-        summary = "Get vehicle maintenance records",
-        description = "Retrieve all maintenance records for a specific vehicle, optionally filtered by date range"
-    )
-    @ApiResponse(responseCode = "200", description = "Maintenance records retrieved successfully")
-    @ApiResponse(responseCode = "404", description = "Vehicle not found")
-    @ApiResponse(responseCode = "500", description = "Internal server error")
-    @GetMapping("/{vehicleId}/maintenances")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Managers, Staff, and Fleet Managers can view maintenance records
-    fun getMaintenances(
-        @PathVariable vehicleId: Long,
-        @RequestParam(required = false) from: LocalDate?,
-        @RequestParam(required = false) to: LocalDate?,
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int,
-        @RequestParam(defaultValue = "serviceDate") sortBy: String,
-        @RequestParam(defaultValue = "ASC") sortDirection: String
-    ): List<MaintenanceRecordDTO> {
-        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.valueOf(sortDirection), sortBy))
-        return maintenanceService.getFilteredMaintenances(vehicleId, from, to, pageable)
-    }
 
-
-
-    @Operation(
-        summary = "Create a maintenance record",
-        description = "Add a new maintenance record for a specific vehicle"
-    )
-    @ApiResponse(responseCode = "201", description = "Maintenance record created successfully")
-    @ApiResponse(responseCode = "400", description = "Invalid request body")
-    @ApiResponse(responseCode = "404", description = "Vehicle not found")
-    @ApiResponse(responseCode = "500", description = "Internal server error")
-    @PostMapping("/{vehicleId}/maintenances")
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can create maintenance records
-    fun createMaintenance(
-        @PathVariable vehicleId: Long,
-        @RequestBody @Valid dto: CreateMaintenanceRecordDTO
-    ): ResponseEntity<MaintenanceRecordDTO> {
-        val created = maintenanceService.createMaintenance(vehicleId, dto)
-        val location = "/api/v1/vehicles/$vehicleId/maintenances/${created.maintenanceId}"
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .header("Location", location)
-            .body(created)
-    }
-
-    @Operation(
-        summary = "Get a maintenance record by ID",
-        description = "Retrieve a specific maintenance record for a vehicle by maintenance ID"
-    )
-    @ApiResponse(responseCode = "200", description = "Maintenance record retrieved successfully")
-    @ApiResponse(responseCode = "404", description = "Vehicle or maintenance record not found")
-    @ApiResponse(responseCode = "500", description = "Internal server error")
-    @GetMapping("/{vehicleId}/maintenances/{maintenanceId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Managers, Staff, and Fleet Managers can view specific maintenance records
-    fun getMaintenance(
-        @PathVariable vehicleId: Long,
-        @PathVariable maintenanceId: Long
-    ): ResponseEntity<MaintenanceRecordDTO> {
-        val result = maintenanceService.getMaintenanceById(vehicleId, maintenanceId)
-        return ResponseEntity.ok(result)
-    }
-
-    @Operation(
-        summary = "Update a maintenance record",
-        description = "Update an existing maintenance record for a vehicle"
-    )
-    @ApiResponse(responseCode = "200", description = "Maintenance record updated successfully")
-    @ApiResponse(responseCode = "400", description = "Invalid request body")
-    @ApiResponse(responseCode = "404", description = "Vehicle or maintenance record not found")
-    @ApiResponse(responseCode = "500", description = "Internal server error")
-    @PutMapping("/{vehicleId}/maintenances/{maintenanceId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can update maintenance records
-    fun updateMaintenance(
-        @PathVariable vehicleId: Long,
-        @PathVariable maintenanceId: Long,
-        @RequestBody @Valid dto: CreateMaintenanceRecordDTO
-    ): ResponseEntity<MaintenanceRecordDTO> {
-        val result = maintenanceService.updateMaintenance(vehicleId, maintenanceId, dto)
-        return ResponseEntity.ok(result)
-    }
 
     @Operation(
         summary = "Get available vehicles",

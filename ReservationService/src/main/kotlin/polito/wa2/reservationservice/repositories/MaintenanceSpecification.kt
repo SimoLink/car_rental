@@ -7,14 +7,16 @@ import java.time.LocalDate
 
 object MaintenanceSpecification {
     fun buildMaintenanceSpecification(
-        vehicleId: Long,
+        vehicleId: Long?,
         from: LocalDate?,
         to: LocalDate?
     ): Specification<MaintenanceRecord> {
         return Specification { root, _, cb ->
             val predicates = mutableListOf<Predicate>()
+            vehicleId?.let {
+                predicates.add(cb.equal(root.get<Any>("vehicle").get<Long>("vehicleId"), vehicleId))
+            }
 
-            predicates.add(cb.equal(root.get<Any>("vehicle").get<Long>("vehicleId"), vehicleId))
 
             from?.let {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("serviceDate"), it))

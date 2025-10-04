@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-myuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
-      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak,gateway_db:user3:pass3
+      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak,gateway_db:user3:pass3,tracking_db:user4:pass4
     command : >
       postgres -c wal_level=logical
                -c max_wal_senders=4

@@ -23,11 +23,13 @@ const MaintenanceList: React.FC = () => {
         to: '',
     });
     const [showSort, setShowSort] = useState(false);
-    const [keySort, setKeySort] = useState({value: '', label: ''});
-    const [sortOrder, setSortOrder] = useState({value: '', label: ''});
+
+    const [sortByOption, setSortByOption] = useState<{value: string, label: string} | null>(null);
+    const [sortDirectionOption, setSortDirectionOption] = useState<{value: string, label: string} | null>(null);
+
     const [sort, setSort] = useState({
-        key: '',
-        order: '',
+        sortBy: '',
+        sortDirection: '',
     });
 
     useEffect(() => {
@@ -35,7 +37,15 @@ const MaintenanceList: React.FC = () => {
         const loadData = async() => {
             setTotalPages(2)
             try {
-                const data: MaintenanceRecord[] | undefined = await API.getAllMaintenance(vehicleId as unknown as number,from,to,currentPage-1,10,sort.key,sort.order);
+                const data: MaintenanceRecord[] | undefined = await API.getAllMaintenance(
+                    vehicleId as unknown as number,
+                    from,
+                    to,
+                    currentPage-1,
+                    10,
+                    sort.sortBy,
+                    sort.sortDirection
+                );
                 if (data) {
                     setMaintenances(data);
                     setLoading(false);
@@ -53,55 +63,41 @@ const MaintenanceList: React.FC = () => {
 
     const handleClose = () => setShow(false);
 
-
     const applyFilters = () => {
-        const newFilter = {
-            from: from,
-            to: to,
-        }
-        setFilter(newFilter);
+        setFilter({ from, to });
         setShow(false);
     };
-
 
     const clearFilter = () => {
         setFrom('');
         setTo('');
         setShow(false);
-        setFilter({
-            from: '',
-            to: '',
-        })
+        setFilter({ from: '', to: '' })
     }
 
-    const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setSortOrder(selectedOption);
-        }
+    const handleSortDirectionChange = (selectedOption: { value: string; label: string } | null) => {
+        setSortDirectionOption(selectedOption);
     };
 
-    const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setKeySort(selectedOption);
-        }
+    const handleSortByChange = (selectedOption: { value: string; label: string } | null) => {
+        setSortByOption(selectedOption);
     };
-
 
     const applySort = () => {
         setSort({
-            key: keySort.value,
-            order: sortOrder.value.toUpperCase(),
+            sortBy: sortByOption?.value || '',
+            sortDirection: sortDirectionOption?.value.toUpperCase() || '',
         });
         setShowSort(false);
     }
 
     const clearSort = () => {
         setShowSort(false);
-        setKeySort({value: '', label: ''});
-        setSortOrder({value: '', label: ''});
+        setSortByOption(null);
+        setSortDirectionOption(null);
         setSort({
-            key: '',
-            order: '',
+            sortBy: '',
+            sortDirection: '',
         });
     }
 
@@ -122,6 +118,7 @@ const MaintenanceList: React.FC = () => {
                 </Button>
             </div>
             <div className="document-list">
+                {/* ... il resto del JSX rimane invariato ... */}
                 <ListGroup className='document-list-item'>
                     <ListGroup.Item className='document-list-item-header'>
                         <Row>
@@ -138,7 +135,7 @@ const MaintenanceList: React.FC = () => {
                             <Row className="align-items-center">
                                 <Col md={2} >{man.maintenanceId}</Col>
                                 <Col md={3} >{man.serviceDate}</Col>
-                                <Col md={2}>{man.nextServiceDate}</Col>
+                                <Col md={2}>{man.endServiceDate}</Col>
                             </Row>
                         </ListGroup.Item>
                     ))}
@@ -152,6 +149,7 @@ const MaintenanceList: React.FC = () => {
                 </ListGroup>
                 <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
             </div>
+            {/* ... Modal per i filtri rimane invariato ... */}
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
@@ -181,6 +179,7 @@ const MaintenanceList: React.FC = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
@@ -196,8 +195,8 @@ const MaintenanceList: React.FC = () => {
                                     { value: 'defectDescription', label: 'Defect Description' },
                                     { value: 'maintenanceDescription', label: 'Maintenance Description' },
                                 ]}
-                                value={keySort}
-                                onChange={handleKeySortChange}
+                                value={sortByOption}
+                                onChange={handleSortByChange}
                             />
                         </Form.Group>
 
@@ -208,8 +207,8 @@ const MaintenanceList: React.FC = () => {
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
-                                onChange={handleSortOrderChange}
+                                value={sortDirectionOption}
+                                onChange={handleSortDirectionChange}
                             />
                         </Form.Group>
                     </Form>
