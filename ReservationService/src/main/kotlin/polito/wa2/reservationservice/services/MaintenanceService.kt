@@ -12,6 +12,7 @@ import java.time.LocalDate
 import org.springframework.data.domain.Pageable
 import polito.wa2.reservationservice.dto.toDTO
 import polito.wa2.reservationservice.repositories.MaintenanceSpecification
+import java.time.LocalDateTime
 
 @Service
 class MaintenanceService(
@@ -22,8 +23,8 @@ class MaintenanceService(
 
     fun getFilteredMaintenances(
         vehicleId: Long?,
-        from: LocalDate?,
-        to: LocalDate?,
+        from: LocalDateTime?,
+        to: LocalDateTime?,
         pageable: Pageable
     ): List<MaintenanceRecordDTO> {
 
@@ -57,7 +58,7 @@ class MaintenanceService(
             throw IllegalArgumentException("End service date must be after service date.")
         }
 
-        if (dto.serviceDate.isBefore(LocalDate.now())) {
+        if (dto.serviceDate.isBefore(LocalDateTime.now())) {
             throw IllegalArgumentException("Service date cannot be in the past.")
         }
 
@@ -104,7 +105,7 @@ class MaintenanceService(
             throw IllegalArgumentException("End service date must be after service date.")
         }
 
-        if (dto.serviceDate.isBefore(LocalDate.now())) {
+        if (dto.serviceDate.isBefore(LocalDateTime.now())) {
             throw IllegalArgumentException("Service date cannot be in the past.")
         }
 

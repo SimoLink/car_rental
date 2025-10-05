@@ -21,6 +21,7 @@ import polito.wa2.reservationservice.dto.CreateMaintenanceRecordDTO
 import polito.wa2.reservationservice.dto.MaintenanceRecordDTO
 import polito.wa2.reservationservice.services.MaintenanceService
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @RestController
 @RequestMapping("/api/v1/maintenance")
@@ -39,8 +40,8 @@ class MaintenanceController(
     @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Managers, Staff, and Fleet Managers can view maintenance records
     fun getMaintenances(
         @RequestParam(required = false) vehicleId: Long,
-        @RequestParam(required = false) from: LocalDate?,
-        @RequestParam(required = false) to: LocalDate?,
+        @RequestParam(required = false) from: LocalDateTime?,
+        @RequestParam(required = false) to: LocalDateTime?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(defaultValue = "serviceDate") sortBy: String,

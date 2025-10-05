@@ -57,7 +57,9 @@ class ReservationService(
     // @Value("\${user.service.url}")
     // private val userServiceUrl: String,
     private val outboxService: polito.wa2.reservationservice.outbox.OutboxService,
-    private val userManagementServiceClient: UserManagementServiceClient
+    private val userManagementServiceClient: UserManagementServiceClient,
+    private val emailService: EmailService
+
 ) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -117,7 +119,7 @@ class ReservationService(
         if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, 0)) {
             throw VehicleNotAvailable("Vehicle not available")
         }
-        if(!maintenanceRecordRepository.isCarAvailable(vehicleId,startDate.toLocalDate(),endDate.toLocalDate())) {
+        if(!maintenanceRecordRepository.isCarAvailable(vehicleId,startDate,endDate)) {
             throw VehicleNotAvailable("Vehicle not available due to maintenance")
         }
         val vehicle = vehicleRepository.lockVehicleById(vehicleId)
@@ -231,10 +233,19 @@ class ReservationService(
     }
 
     @Transactional
-    fun deleteReservation(reservationId: Long) {
+    fun deleteReservation(reservationId: Long, reason: String? = null) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
 
+        // 📧 Recupera i dati utente
+        val customer = try {
+            userManagementServiceClient.getUserDetails(reservation.userId)
+        } catch (e: Exception) {
+            logger.error("Error fetching user details for email notification: ${e.message}")
+            null
+        }
+
+        // Cancella la prenotazione
         val payload = payload(
             reservationId = reservation.id,
             userId = null,
@@ -251,6 +262,21 @@ class ReservationService(
 
         reservationRepository.delete(reservation)
         logger.info("Deleted reservation with id $reservationId")
+
+        // 📧 Invia email di notifica
+        if (customer != null) {
+            try {
+                emailService.sendReservationCancellationEmail(
+                    customerEmail = customer["email"] as String,
+                    customerName = customer["name"] as String,
+                    reservationId = reservationId.toString(),
+                    reason = reason
+                )
+            } catch (e: Exception) {
+                logger.error("Failed to send cancellation email: ${e.message}")
+                // Non bloccare l'operazione se l'email fallisce
+            }
+        }
     }
 
     @Transactional

@@ -4,12 +4,13 @@ import jakarta.persistence.criteria.Predicate
 import org.springframework.data.jpa.domain.Specification
 import polito.wa2.reservationservice.entities.MaintenanceRecord
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 object MaintenanceSpecification {
     fun buildMaintenanceSpecification(
         vehicleId: Long?,
-        from: LocalDate?,
-        to: LocalDate?
+        from: LocalDateTime?,
+        to: LocalDateTime?
     ): Specification<MaintenanceRecord> {
         return Specification { root, _, cb ->
             val predicates = mutableListOf<Predicate>()

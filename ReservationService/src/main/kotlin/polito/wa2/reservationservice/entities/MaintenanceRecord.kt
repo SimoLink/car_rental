@@ -2,6 +2,7 @@ package polito.wa2.reservationservice.entities
 
 import jakarta.persistence.*
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Entity
 @Table(name = "maintenance_records")
@@ -21,8 +22,8 @@ class MaintenanceRecord(
     var maintenanceDescription: String?,
 
     @Column(name = "service_date")
-    var serviceDate: LocalDate,
+    var serviceDate: LocalDateTime,
 
     @Column(name = "end_service_date")
-    var endServiceDate: LocalDate?
+    var endServiceDate: LocalDateTime?
 )

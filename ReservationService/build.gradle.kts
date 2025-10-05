@@ -49,6 +49,7 @@ dependencies {
 	testImplementation("org.testcontainers:postgresql")
 	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 	implementation("org.springframework.kafka:spring-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-mail")
 }
 
 kotlin {

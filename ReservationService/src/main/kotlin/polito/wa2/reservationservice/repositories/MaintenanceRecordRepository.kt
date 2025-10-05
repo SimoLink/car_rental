@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import polito.wa2.reservationservice.entities.MaintenanceRecord
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Repository
 interface MaintenanceRecordRepository : JpaRepository<MaintenanceRecord, Long>, JpaSpecificationExecutor<MaintenanceRecord>{
@@ -19,7 +20,7 @@ interface MaintenanceRecordRepository : JpaRepository<MaintenanceRecord, Long>, 
     """)
     fun isCarAvailable(
         vehicleId: Long,
-        from: LocalDate,
-        to: LocalDate
+        from: LocalDateTime,
+        to: LocalDateTime
     ): Boolean
 }

@@ -2,6 +2,7 @@ package polito.wa2.reservationservice.dto
 
 import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 data class CreateMaintenanceRecordDTO(
     @field:NotNull
@@ -9,6 +10,6 @@ data class CreateMaintenanceRecordDTO(
     val defectDescription: String?,
     val maintenanceDescription: String?,
     @field:NotNull
-    val serviceDate: LocalDate,
-    val endServiceDate: LocalDate?
+    val serviceDate: LocalDateTime,
+    val endServiceDate: LocalDateTime?
 )
