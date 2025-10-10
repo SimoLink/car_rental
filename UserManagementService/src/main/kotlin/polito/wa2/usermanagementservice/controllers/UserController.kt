@@ -96,7 +96,7 @@ class UserController (private val userService: UserService) {
         responseCode = "500", description = "Internal server error"
     )
     @GetMapping("/users/{userId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','RESERVATION_SYSTEM')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','RESERVATION_SYSTEM','FLEET_MANAGER')")
     fun getUserById(@PathVariable userId: String, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt

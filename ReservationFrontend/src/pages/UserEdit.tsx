@@ -47,8 +47,19 @@ const UserEdit: React.FC = () => {
 
     const handleSave = async () => {
         if (!user || !id) return;
+
+        // 1. Crea una copia dell'oggetto utente per non modificare lo stato direttamente
+        const payload: Partial<User> = { ...user };
+
+        // 2. Se il ruolo non è CUSTOMER, rimuovi le proprietà specifiche del cliente
+        if (payload.role !== 'CUSTOMER') {
+            delete payload.reliabilityScore;
+            delete payload.preferences;
+        }
+
         try {
-            await API.updateUser(id, user);
+            // 3. Invia il payload "pulito" all'API
+            await API.updateUser(id, payload);
             toast.success('User updated successfully!');
             await refreshUser();
             navigate(`/ui/users/${id}`);
@@ -64,9 +75,7 @@ const UserEdit: React.FC = () => {
                 toast.error('An unknown error occurred.');
             }
         }
-
     };
-
     if (!user) {
         return (
             <div className="text-center mt-5">

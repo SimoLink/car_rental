@@ -25,7 +25,7 @@ const ProtectedRoute = ({
     }
 
     if (!dbUser) {
-        return <Navigate to="/" replace />;
+        return <Navigate to="/ui/" replace />;
     }
 
     if (!isRoleAllowed(dbUser.role, allowedRoles)) {

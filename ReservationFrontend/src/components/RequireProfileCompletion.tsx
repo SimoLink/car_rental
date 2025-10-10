@@ -10,6 +10,8 @@ const RequireProfileCompletion: React.FC<RequireProfileCompletionProps> = ({ chi
     const { isLoading, isProfileComplete, dbUser } = useUser();
     const location = useLocation();
 
+    console.log("RequireProfileCompletion check:", { isLoading, isProfileComplete, dbUser, path: location.pathname });
+
     if (isLoading) {
         return <div className="text-center mt-5"><p>Loading session...</p></div>;
     }
