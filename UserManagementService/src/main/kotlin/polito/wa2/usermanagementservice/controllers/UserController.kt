@@ -157,7 +157,7 @@ class UserController (private val userService: UserService) {
     )
     @PutMapping("/users/{userId}")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','FLEET_MANAGER')")
     fun updateUser(@PathVariable userId: String, @RequestBody @Valid userDTO: UserDTO, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt
