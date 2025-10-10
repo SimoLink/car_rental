@@ -158,7 +158,6 @@ const AddReservation: React.FC = () => {
             <Form>
                 <Row>
                     <Col md={4}>
-                        {/* 5. Il selettore utente ora si basa sulla nuova variabile isManagerOrStaff */}
                         {isManagerOrStaff && (
                             <Form.Group className="mb-3">
                                 <Form.Label>User</Form.Label>
@@ -226,65 +225,67 @@ const AddReservation: React.FC = () => {
                     <Modal.Title>Select an Available Vehicle</Modal.Title>
                 </Modal.Header>
                 <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <Form.Group className="mb-3" controlId="vehicleSearch">
-                        <Form.Control
-                            type="text"
-                            placeholder="Search by model or brand"
-                            value={vehicleSearch}
-                            onChange={e => setVehicleSearch(e.target.value)}
-                            autoFocus
-                        />
-                    </Form.Group>
                     {availableVehicles.length > 0 ? (
-                        <Table striped bordered hover responsive>
-                            <thead>
-                            <tr>
-                                <th>Model</th>
-                                <th>Brand</th>
-                                <th>Year</th>
-                                <th>Engine</th>
-                                <th>Transmission</th>
-                                <th>Seats</th>
-                                <th>Doors</th>
-                                <th>Air Conditioning</th>
-                                <th>Infotainment</th>
-                                <th>Daily Cost (€)</th>
-                                <th></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {availableVehicles.filter(v =>
-                                (v.carModelDetails.model?.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
-                                    v.carModelDetails.brand?.toLowerCase().includes(vehicleSearch.toLowerCase()))
-                            ).map((v) => (
-                                <tr key={v.vehicleId}>
-                                    <td>{v.carModelDetails.model}</td>
-                                    <td>{v.carModelDetails.brand}</td>
-                                    <td>{v.carModelDetails.modelYear}</td>
-                                    <td>{v.carModelDetails.engineType}</td>
-                                    <td>{v.carModelDetails.transmissionType}</td>
-                                    <td>{v.carModelDetails.seatingCapacity}</td>
-                                    <td>{v.carModelDetails.numberOfDoors}</td>
-                                    <td>{v.carModelDetails.airConditioning ? '✅' : '❌'}</td>
-                                    <td>{v.carModelDetails.infotainmentOptions.join(", ")}</td>
-                                    <td>{v.carModelDetails.costPerDay}</td>
-                                    <td>
-                                        <Button
-                                            size="sm"
-                                            variant="success"
-                                            onClick={() => {
-                                                setReservation(prev => ({ ...prev, vehicleId: v.vehicleId }));
-                                                setSelectedVehicleModel(`${v.carModelDetails.brand} ${v.carModelDetails.model}`);
-                                                setShowVehicleModal(false);
-                                            }}
-                                        >
-                                            Select
-                                        </Button>
-                                    </td>
+                        <>
+                            <Form.Group className="mb-3" controlId="vehicleSearch">
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Search by model or brand"
+                                    value={vehicleSearch}
+                                    onChange={e => setVehicleSearch(e.target.value)}
+                                    autoFocus
+                                />
+                            </Form.Group>
+                            <Table striped bordered hover responsive>
+                                <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Brand</th>
+                                    <th>Year</th>
+                                    <th>Engine</th>
+                                    <th>Transmission</th>
+                                    <th>Seats</th>
+                                    <th>Doors</th>
+                                    <th>Air Conditioning</th>
+                                    <th>Infotainment</th>
+                                    <th>Daily Cost (€)</th>
+                                    <th></th>
                                 </tr>
-                            ))}
-                            </tbody>
-                        </Table>
+                                </thead>
+                                <tbody>
+                                {availableVehicles.filter(v =>
+                                    (v.carModelDetails.model?.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                        v.carModelDetails.brand?.toLowerCase().includes(vehicleSearch.toLowerCase()))
+                                ).map((v) => (
+                                    <tr key={v.vehicleId}>
+                                        <td>{v.carModelDetails.model}</td>
+                                        <td>{v.carModelDetails.brand}</td>
+                                        <td>{v.carModelDetails.modelYear}</td>
+                                        <td>{v.carModelDetails.engineType}</td>
+                                        <td>{v.carModelDetails.transmissionType}</td>
+                                        <td>{v.carModelDetails.seatingCapacity}</td>
+                                        <td>{v.carModelDetails.numberOfDoors}</td>
+                                        <td>{v.carModelDetails.airConditioning ? '✅' : '❌'}</td>
+                                        <td>{v.carModelDetails.infotainmentOptions.join(", ")}</td>
+                                        <td>{v.carModelDetails.costPerDay}</td>
+                                        <td>
+                                            <Button
+                                                size="sm"
+                                                variant="success"
+                                                onClick={() => {
+                                                    setReservation(prev => ({ ...prev, vehicleId: v.vehicleId }));
+                                                    setSelectedVehicleModel(`${v.carModelDetails.brand} ${v.carModelDetails.model}`);
+                                                    setShowVehicleModal(false);
+                                                }}
+                                            >
+                                                Select
+                                            </Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </Table>
+                        </>
                     ) : (
                         <p className="text-center">No vehicles available for the selected time period.</p>
                     )}

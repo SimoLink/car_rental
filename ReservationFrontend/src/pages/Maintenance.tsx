@@ -125,7 +125,7 @@ function Maintenance(props: { mode: string; }){
                 const createdMaintenance = await API.addMaintenance(payload);
                 setEdit(false);
                 toast.success("Maintenance record created successfully!");
-                navigate(`/ui/maintenance/${createdMaintenance.maintenanceId}`);
+                navigate(`/ui/maintenance`);
             } catch (error: unknown) {
                 console.error(error);
                 if (typeof error === 'object' && error !== null && 'message' in error) {
