@@ -14,6 +14,8 @@ const ReservationDetail: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
 
+    const { dbUser, isLoading: isUserLoading } = useUser();
+
     function getCookie(name: string): string {
         const value = `; ${document.cookie}`;
         const parts = value.split(`; ${name}=`);
@@ -23,10 +25,6 @@ const ReservationDetail: React.FC = () => {
         }
         return '';
     }
-
-    const user = useUser();
-    const allowedRoles = ["Manager", "Staff", "Customer"];
-    const isAllowed = allowedRoles.includes(user?.principal?.attributes?.given_name);
 
     useEffect(() => {
         const fetchReservation = async () => {
@@ -69,7 +67,26 @@ const ReservationDetail: React.FC = () => {
         void fetchReservation();
     }, [id]);
 
-    if (loading) {
+    const determinePermissions = () => {
+        if (!dbUser || !reservation) {
+            return { canView: false, canEdit: false };
+        }
+
+        const userRole = dbUser.role;
+
+        if (userRole === "MANAGER" || userRole === "STAFF") {
+            return { canView: true, canEdit: true };
+        }
+
+        if (userRole === "CUSTOMER") {
+            const isOwner = dbUser.id === reservation.userId;
+            return { canView: isOwner, canEdit: isOwner };
+        }
+
+        return { canView: false, canEdit: false };
+    };
+
+    if (loading || isUserLoading) {
         return (
             <div className="text-center mt-5">
                 <Spinner animation="border" />
@@ -86,12 +103,24 @@ const ReservationDetail: React.FC = () => {
         );
     }
 
+    const { canView, canEdit } = determinePermissions();
+
+    if (!canView) {
+        return (
+            <div className="form-container text-center">
+                <h2 className="text-danger p-4">Access Denied</h2>
+                <p>You do not have permission to view this reservation.</p>
+                <Button variant="primary" onClick={() => navigate(-1)}>Go Back</Button>
+            </div>
+        );
+    }
+
     return (
         <div className="form-container">
             <h2 className="form-container-title">
                 <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
                 Reservation #{reservation.reservationId}
-                {isAllowed && (
+                {canEdit && (
                     <PiNotePencilThin
                         className="edit-button"
                         onClick={() => navigate(`/ui/reservations/${reservation.reservationId}/edit`)}
@@ -101,11 +130,11 @@ const ReservationDetail: React.FC = () => {
 
             <Row className="mb-3">
                 <Col md={4}><strong>Start Date:</strong></Col>
-                <Col md={8}>{reservation.startDate}</Col>
+                <Col md={8}>{new Date(reservation.startDate).toLocaleString()}</Col>
             </Row>
             <Row className="mb-3">
                 <Col md={4}><strong>End Date:</strong></Col>
-                <Col md={8}>{reservation.endDate}</Col>
+                <Col md={8}>{new Date(reservation.endDate).toLocaleString()}</Col>
             </Row>
             <Row className="mb-3">
                 <Col md={4}><strong>Status:</strong></Col>

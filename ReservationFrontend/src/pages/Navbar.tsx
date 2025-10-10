@@ -4,13 +4,25 @@ import { useUser } from "./UserContext.tsx";
 const API_GATEWAY = "http://localhost:8084";
 
 const Navbar = () => {
-    const user = useUser();
-    const givenName = user?.principal?.attributes?.given_name;
-    const preferredUsername = user?.principal?.attributes?.preferred_username;
-    const isManager = givenName === "Manager";
-    const isStaff = givenName === "Staff";
-    const isFleet = givenName === "Fleet";
-    const isCustomer = givenName === "Customer";
+    const { keycloakUser, dbUser, isLoading } = useUser();
+
+    if (isLoading) {
+        return (
+            <nav className="navbar navbar-expand navbar-dark bg-dark fixed-top w-100">
+                <div className="container-fluid">
+                    <Link className="navbar-brand" to="/">Homepage</Link>
+                </div>
+            </nav>
+        );
+    }
+
+    const preferredUsername = keycloakUser?.principal?.attributes?.preferred_username;
+
+    const userRole = dbUser?.role;
+    const isManager = userRole === "MANAGER";
+    const isStaff = userRole === "STAFF";
+    const isFleet = userRole === "FLEET_MANAGER";
+    const isCustomer = userRole === "CUSTOMER";
 
     const handleLogin = () => {
         window.location.href = `${API_GATEWAY}/oauth2/authorization/keycloak`;
@@ -19,6 +31,8 @@ const Navbar = () => {
     const handleLogout = () => {
         window.location.href = `${API_GATEWAY}/logout`;
     };
+
+    const isLoggedIn = !!keycloakUser && !!dbUser;
 
     return (
         <nav className="navbar navbar-expand navbar-dark bg-dark fixed-top w-100">
@@ -44,13 +58,18 @@ const Navbar = () => {
                                 <Link className="nav-link" to="/ui/users">Users</Link>
                             </li>
                         )}
+                        {(isManager || isStaff || isFleet) && (
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/ui/maintenance">Maintenances</Link>
+                            </li>
+                        )}
                     </ul>
                     <ul className="navbar-nav ms-auto">
-                        {user ? (
+                        {isLoggedIn ? (
                             <>
                                 <li className="nav-item">
                                     <span className="navbar-text text-light me-2">
-                                        Welcome, {preferredUsername ?? "guest"}!
+                                        Welcome, {preferredUsername ?? dbUser?.email ?? "User"}!
                                     </span>
                                 </li>
                                 <li className="nav-item">

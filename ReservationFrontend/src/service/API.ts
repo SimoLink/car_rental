@@ -240,6 +240,7 @@ async function getMaintenance(id_maintenance: number): Promise<MaintenanceRecord
     }
     return await response.json();
 }
+
 async function getAllMaintenance(
     id_vehicle: number | null,
     from: string,
@@ -543,7 +544,7 @@ async function addUser(user: User): Promise<User> {
     return await response.json();
 }
 
-async function getUser(id: number): Promise<User> {
+async function getUser(id: string): Promise<User> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {
@@ -646,7 +647,7 @@ async function getAllFleetManagers(): Promise<User[]> {
     return await response.json();
 }
 
-async function updateUser(id: number, user: User): Promise<User> {
+async function updateUser(id: string, user: User): Promise<User> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {

@@ -12,13 +12,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import {CarModel, engineTypeOptions, infotainmentOptionsList, transmissionTypeOptions, drivetrainOptions } from '../utils/interfaces.ts';
 import {useUser} from "./UserContext.tsx";
 
-
-
-
 function Model(props: { mode: string; }){
-
-
-
 
     const navigate = useNavigate();
 
@@ -29,26 +23,34 @@ function Model(props: { mode: string; }){
     const [brand, setBrand] = useState('');
     const [modelYear, setModelYear] = useState(0);
     const [segment, setSegment] = useState('');
-    const [numberOfDoors, setNumberOfDoors] = useState(2);
-    const [seatingCapacity, setSeatingCapacity] = useState(1);
-    const [luggageCapacity, setLuggageCapacity] = useState(1);
+    const [numberOfDoors, setNumberOfDoors] = useState('2');
+    const [seatingCapacity, setSeatingCapacity] = useState('1');
+    const [luggageCapacity, setLuggageCapacity] = useState('0');
     const [category, setCategory] = useState('');
     const [engineType, setEngineType] = useState({value: '', label: '' });
     const [transmissionType, setTransmissionType] = useState({value: '', label: '' });
     const [drivetrain, setDrivetrain] = useState({value: '', label: '' });
-    const [motorDisplacement, setMotorDisplacement] = useState(1);
+    const [motorDisplacement, setMotorDisplacement] = useState('50');
     const [airConditioning, setAirConditioning] = useState({value: false, label: ''});
     const [infotainmentOptions, setInfotainmentOptions] = useState<{ value: string; label: string }[]>([]);
     const [safetyFeatures, setSafetyFeatures] = useState('');
-    const [costPerDay, setCostPerDay] = useState(1);
+    const [costPerDay, setCostPerDay] = useState('1');
     const [loading, setLoading] = useState(true);
-    const user = useUser();
-    const givenName = user?.principal?.attributes?.given_name;
-    const canEdit = givenName === "Manager" || givenName === "Fleet";
+    const { dbUser, isLoading: isUserLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
     const minYear = 1900;
     const maxYear = new Date().getFullYear();
     const years = [];
     for (let y = maxYear; y >= minYear; y--) years.push(y);
+
+    const isFieldInvalid = (value: string, min: number, max: number) => {
+        const num = Number(value);
+        if (value.trim() === '' || isNaN(num) || !/^\d+$/.test(value)) return true;
+        return num < min || num > max;
+    };
+
     const isFormInvalid =
         brand.trim() === '' ||
         model.trim() === '' ||
@@ -56,24 +58,19 @@ function Model(props: { mode: string; }){
         modelYear > new Date().getFullYear() + 1 ||
         segment.trim().length < 1 ||
         segment.trim().length > 50 ||
-        numberOfDoors < 2 ||
-        numberOfDoors > 6 ||
-        seatingCapacity < 1 ||
-        seatingCapacity > 10 ||
-        luggageCapacity < 0 ||
-        luggageCapacity > 1000 ||
+        isFieldInvalid(numberOfDoors, 2, 6) ||
+        isFieldInvalid(seatingCapacity, 1, 10) ||
+        isFieldInvalid(luggageCapacity, 0, 1000) ||
         category.trim().length < 2 ||
         category.trim().length > 50 ||
         engineType.value === '' ||
         transmissionType.value === '' ||
         drivetrain.value === '' ||
-        motorDisplacement < 50 ||
-        motorDisplacement > 9999 ||
+        isFieldInvalid(motorDisplacement, 50, 9999) ||
         (airConditioning.value !== true && airConditioning.value !== false) ||
         infotainmentOptions.length === 0 ||
         safetyFeatures.length > 100 ||
-        costPerDay < 1 ||
-        costPerDay > 10000;
+        isFieldInvalid(costPerDay, 1, 10000);
 
 
     useEffect(() => {
@@ -87,24 +84,23 @@ function Model(props: { mode: string; }){
                     setBrand(carModel.brand);
                     setModelYear(carModel.modelYear);
                     setSegment(carModel.segment);
-                    setNumberOfDoors(carModel.numberOfDoors);
-                    setSeatingCapacity(carModel.seatingCapacity);
-                    setLuggageCapacity(carModel.luggageCapacity);
+                    setNumberOfDoors(String(carModel.numberOfDoors));
+                    setSeatingCapacity(String(carModel.seatingCapacity));
+                    setLuggageCapacity(String(carModel.luggageCapacity));
                     setCategory(carModel.category);
                     setEngineType({value: carModel.engineType, label: carModel.engineType});
                     setTransmissionType({value: carModel.transmissionType, label: carModel.transmissionType});
                     setDrivetrain({value: carModel.drivetrain, label: carModel.drivetrain});
-                    setMotorDisplacement(carModel.motorDisplacement || 0);
+                    setMotorDisplacement(String(carModel.motorDisplacement || 0));
                     setAirConditioning({value: carModel.airConditioning, label: carModel.airConditioning ? 'Yes' : 'No'});
                     setInfotainmentOptions(carModel.infotainmentOptions.map((option) => ({value: option, label: option})));
                     setSafetyFeatures(carModel.safetyFeatures.join(','));
-                    setCostPerDay(carModel.costPerDay);
+                    setCostPerDay(String(carModel.costPerDay));
                 }
                 setLoading(false)
             }
             catch (error: any) {
                 console.error(error);
-
                 toast.error(`Error: ${error.message}\nCode: ${error.status}`);
             }
         }
@@ -126,18 +122,18 @@ function Model(props: { mode: string; }){
             model: model,
             modelYear: modelYear,
             segment: segment,
-            numberOfDoors: numberOfDoors,
-            seatingCapacity: seatingCapacity,
-            luggageCapacity: luggageCapacity,
+            numberOfDoors: Number(numberOfDoors),
+            seatingCapacity: Number(seatingCapacity),
+            luggageCapacity: Number(luggageCapacity),
             category: category,
             engineType: engineType.value,
             transmissionType: transmissionType.value,
             drivetrain: drivetrain.value,
-            motorDisplacement: motorDisplacement,
+            motorDisplacement: Number(motorDisplacement),
             airConditioning: airConditioning.value,
             infotainmentOptions: infotainmentOptions.map((option) => option.value),
             safetyFeatures: safetyFeatures.split(','),
-            costPerDay: costPerDay
+            costPerDay: Number(costPerDay)
         }
         if(props.mode==='add'){
             API.addCarModel(newCarModel)
@@ -162,6 +158,16 @@ function Model(props: { mode: string; }){
         setEdit(false);
     };
 
+    const handleNumericChange = (setter: React.Dispatch<React.SetStateAction<string>>, value: string) => {
+        if (value === '') {
+            setter('');
+            return;
+        }
+        const intRegex = /^\d+$/;
+        if (intRegex.test(value)) {
+            setter(String(Number(value)));
+        }
+    };
 
     const handleAirConditioningChange = (selectedOption: any) => {
         setAirConditioning(selectedOption);
@@ -171,11 +177,13 @@ function Model(props: { mode: string; }){
         setDrivetrain(selectedOption);
     }
 
-
     const handleTransmissionTypeChange = (selectedOption: any) => {
         setTransmissionType(selectedOption);
     }
 
+    if (isUserLoading) {
+        return <div className='form-container'><p>Loading user permissions...</p></div>;
+    }
 
     return(
         <div className='form-container'>
@@ -260,13 +268,12 @@ function Model(props: { mode: string; }){
                         <Form.Group className="mb-3" controlId="formNumberOfDoors">
                             <Form.Label>Number of Doors</Form.Label>
                             <Form.Control
-                                type="number"
-                                min={2}
-                                max={6}
+                                type="text"
+                                inputMode="numeric"
                                 value={numberOfDoors}
                                 readOnly={props.mode === 'view' && !edit}
-                                onChange={e => setNumberOfDoors(parseInt(e.target.value) || 0)}
-                                isInvalid={numberOfDoors < 2 || numberOfDoors > 6}
+                                onChange={e => handleNumericChange(setNumberOfDoors, e.target.value)}
+                                isInvalid={isFieldInvalid(numberOfDoors, 2, 6)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -276,14 +283,13 @@ function Model(props: { mode: string; }){
                         <Form.Group className="mb-3" controlId="formSeatingCapacity">
                             <Form.Label>Seating Capacity</Form.Label>
                             <Form.Control
-                                type="number"
-                                min={1}
-                                max={10}
+                                type="text"
+                                inputMode="numeric"
                                 placeholder="Seating Capacity"
                                 readOnly={props.mode === 'view' && !edit}
                                 value={seatingCapacity}
-                                onChange={e => setSeatingCapacity(parseInt(e.target.value) || 0)}
-                                isInvalid={seatingCapacity < 1 || seatingCapacity > 10}
+                                onChange={e => handleNumericChange(setSeatingCapacity, e.target.value)}
+                                isInvalid={isFieldInvalid(seatingCapacity, 1, 10)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -293,12 +299,13 @@ function Model(props: { mode: string; }){
                         <Form.Group className="mb-3" controlId="formLuggageCapacity">
                             <Form.Label>Luggage Capacity</Form.Label>
                             <Form.Control
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 placeholder="Luggage Capacity"
                                 readOnly={props.mode === 'view' && !edit}
                                 value={luggageCapacity}
-                                onChange={e => setLuggageCapacity(parseInt(e.target.value) || 0)}
-                                isInvalid={luggageCapacity < 0 || luggageCapacity > 1000}
+                                onChange={e => handleNumericChange(setLuggageCapacity, e.target.value)}
+                                isInvalid={isFieldInvalid(luggageCapacity, 0, 1000)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -389,12 +396,13 @@ function Model(props: { mode: string; }){
                         <Form.Group className="mb-3" controlId="formMotorDisplacement">
                             <Form.Label>Motor Displacement</Form.Label>
                             <Form.Control
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 placeholder="Motor Displacement"
                                 readOnly={props.mode === 'view' && !edit}
                                 value={motorDisplacement}
-                                onChange={e => setMotorDisplacement(parseInt(e.target.value) || 0)}
-                                isInvalid={motorDisplacement < 50 || motorDisplacement > 9999}
+                                onChange={e => handleNumericChange(setMotorDisplacement, e.target.value)}
+                                isInvalid={isFieldInvalid(motorDisplacement, 50, 9999)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -465,12 +473,13 @@ function Model(props: { mode: string; }){
                         <Form.Group className="mb-3" controlId="formCostPerDay">
                             <Form.Label>Cost Per Day</Form.Label>
                             <Form.Control
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 placeholder="Cost Per Day"
                                 readOnly={props.mode === 'view' && !edit}
                                 value={costPerDay}
-                                onChange={e => setCostPerDay(parseInt(e.target.value) || 0)}
-                                isInvalid={costPerDay < 1 || costPerDay > 10000}
+                                onChange={e => handleNumericChange(setCostPerDay, e.target.value)}
+                                isInvalid={isFieldInvalid(costPerDay, 1, 10000)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">

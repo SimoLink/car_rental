@@ -4,15 +4,18 @@ import { useNavigate } from 'react-router-dom';
 import { User } from '../utils/interfaces.ts';
 import API from '../service/API.ts';
 import { toast } from 'react-toastify';
-import {useUser} from "./UserContext.tsx";
+import { useUser } from "./UserContext.tsx";
 
 const UserList: React.FC = () => {
     const navigate = useNavigate();
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [roleFilter, setRoleFilter] = useState<string>('ALL');
-    const user = useUser();
-    const isManager = user?.principal?.attributes?.given_name === "Manager";
+
+    const { dbUser, isLoading: isUserLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const isManager = userRole === "MANAGER";
 
     useEffect(() => {
         const fetchUsers = async () => {
@@ -33,7 +36,6 @@ const UserList: React.FC = () => {
                         data = await API.getAllUsers();
                 }
                 setUsers(data);
-                setLoading(false);
             } catch (error: unknown) {
                 if (error instanceof Error) {
                     console.error(error);
@@ -45,12 +47,21 @@ const UserList: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
-            }
-        };
-
+            } finally {
+            setLoading(false);
+        }
+    };
         void fetchUsers();
     }, [roleFilter]);
 
+    if (isUserLoading) {
+        return (
+            <div>
+                <h1>Users</h1>
+                <p>Verifying permissions...</p>
+            </div>
+        );
+    }
 
     return (
         <div>

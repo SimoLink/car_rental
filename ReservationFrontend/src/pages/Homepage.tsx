@@ -6,16 +6,24 @@ import Car from '../assets/Car.png';
 
 function Homepage() {
     const navigate = useNavigate();
-    const user = useUser();
-    const givenName = user?.principal?.attributes?.given_name || "";
 
-    const canSeeReservations = givenName === "Manager" || givenName === "Staff";
-    const canSeeVehicles = givenName === "Manager" || givenName === "Staff" || givenName === "Fleet";
-    const canSeeUsers = givenName === "Manager";
+    const { dbUser, isLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const canSeeReservations = userRole === "MANAGER" || userRole === "STAFF" || userRole === "CUSTOMER";
+    const canSeeVehicles = userRole === "MANAGER" || userRole === "STAFF" || userRole === "FLEET_MANAGER";
+    const canSeeUsers = userRole === "MANAGER";
+
+    if (isLoading) {
+        return (
+            <Container className="home-container" style={{ minHeight: '92vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <p>Loading homepage...</p>
+            </Container>
+        );
+    }
 
     return (
         <Container className="home-container" style={{ minHeight: '92vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            {/* Hero Section */}
             <div className="hero-section" style={{
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -32,7 +40,7 @@ function Homepage() {
             }}>
                 <div style={{ flex: "1 1 300px", minWidth: 260, maxWidth: 480 }}>
                     <h1 className="display-4 mb-3" style={{ fontWeight: 800, color: "#1e272e" }}>
-                        Welcome{givenName ? `, ${givenName}` : ""}!
+                        Welcome!
                     </h1>
                     <h2 className="mb-3" style={{ fontSize: "1.6rem", fontWeight: 600, color: "#4078c0" }}>
                         Rent. Drive. Explore.
@@ -63,10 +71,8 @@ function Homepage() {
                 </div>
             </div>
 
-            {/* Divider */}
             <hr style={{ margin: "0 auto 36px auto", width: 130, borderTop: "2.5px solid #dde3e9" }} />
 
-            {/* Cards */}
             <Row className="justify-content-center" style={{ gap: "32px 0" }}>
                 <Col md={5} className="mb-4">
                     <Card className="custom-card shadow-sm h-100">
@@ -128,7 +134,6 @@ function Homepage() {
                 )}
             </Row>
 
-            {/* Mission & Footer */}
             <div style={{ marginTop: 50, textAlign: 'center', color: "#73818a", fontSize: 16, maxWidth: 680, marginLeft: "auto", marginRight: "auto" }}>
                 <p>
                     <strong>Why choose Car Rental Hub?</strong><br />

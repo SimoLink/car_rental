@@ -31,10 +31,10 @@ const ModelList: React.FC = () => {
     const [sort, setSort] = useState<string>('');
     const [filter,setFilter] = useState<{brand: string,model:string,segment:string,engineType: string,transmissionType:string,minCostPerDay: number | null,maxCostPerDay: number | null}>
     ({brand: '',model:'',segment:'',engineType: '',transmissionType:'',minCostPerDay: null,maxCostPerDay: null});
-    const user = useUser();
-    const givenName = user?.principal?.attributes?.given_name;
-    const canEdit = givenName === "Manager" || givenName === "Fleet";
+    const { dbUser, isLoading } = useUser();
 
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
@@ -151,6 +151,17 @@ const ModelList: React.FC = () => {
         setKeySort({value: 'id', label: 'id'});
         setSortOrder({value: 'asc', label: 'Ascending'});
         setSort('');
+    }
+
+    if (isLoading) {
+        return (
+            <div>
+                <h1>Car Models</h1>
+                <div className="document-list">
+                    <p>Loading user permissions...</p>
+                </div>
+            </div>
+        );
     }
 
     return (

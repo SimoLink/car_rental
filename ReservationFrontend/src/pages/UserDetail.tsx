@@ -18,7 +18,7 @@ const UserDetail: React.FC = () => {
         const fetchUser = async () => {
             if (!id) return;
             try {
-                const data = await API.getUser(parseInt(id));
+                const data = await API.getUser(id);
                 setUser(data);
                 setLoading(false);
             } catch (error: unknown) {

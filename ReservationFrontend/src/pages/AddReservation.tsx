@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Form, Button, Row, Col, Modal, Table } from 'react-bootstrap';
-import { Reservation, VehicleWithDetails } from '../utils/interfaces.ts';
+import { Reservation, VehicleWithDetails, User } from '../utils/interfaces.ts';
 import API from '../service/API.ts';
 import { toast } from 'react-toastify';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
@@ -11,13 +11,14 @@ import { useUser } from "./UserContext.tsx";
 
 const AddReservation: React.FC = () => {
     const navigate = useNavigate();
-    const user = useUser();
+
+    const { dbUser, isLoading } = useUser();
 
     const [showVehicleModal, setShowVehicleModal] = useState(false);
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
     const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
     const [showUserModal, setShowUserModal] = useState(false);
-    const [allUsers, setAllUsers] = useState<any[]>([]);
+    const [allUsers, setAllUsers] = useState<User[]>([]);
     const [selectedUser, setSelectedUser] = useState<string>('');
     const [userSearch, setUserSearch] = useState('');
     const [vehicleSearch, setVehicleSearch] = useState('');
@@ -27,22 +28,22 @@ const AddReservation: React.FC = () => {
         startDate: '',
         endDate: '',
         vehicleId: 0,
-        userId: 0,
+        userId: '',
         status: 'CONFIRMED'
     });
 
-    const givenName = user?.principal?.attributes?.given_name || "";
-    const isManagerOrStaff = givenName === "Manager" || givenName === "Staff";
+    const userRole = dbUser?.role;
+    const isManagerOrStaff = userRole === "MANAGER" || userRole === "STAFF";
 
     useEffect(() => {
-        if (user && !isManagerOrStaff && user.principal?.subject) {
-            setReservation(prev => ({ ...prev, userId: 2 }));
-            //setReservation(prev => ({ ...prev, userId: user.principal.subject }));
+        if (dbUser && !isManagerOrStaff && dbUser.id) {
+            setReservation(prev => ({ ...prev, userId: dbUser.id! }));
         }
-    }, [user, isManagerOrStaff]);
+    }, [dbUser, isManagerOrStaff]);
 
     const openUserModal = async () => {
         try {
+
             const users = await API.getAllCustomers();
             setAllUsers(users);
             setShowUserModal(true);
@@ -78,7 +79,10 @@ const AddReservation: React.FC = () => {
                     const modelDetails = carModels.find(cm => cm.model === vehicle.carModel);
                     return { ...vehicle, carModelDetails: modelDetails ?? { model: vehicle.carModel } };
                 });
-                setAvailableVehicles(vehiclesWithDetails as VehicleWithDetails[]);
+
+                const availableOnlyVehicles = vehiclesWithDetails.filter(v => v.status === 'AVAILABLE');
+
+                setAvailableVehicles(availableOnlyVehicles as VehicleWithDetails[]);
                 setShowVehicleModal(true);
             } else {
                 setAvailableVehicles([]);
@@ -114,6 +118,10 @@ const AddReservation: React.FC = () => {
                 toast.error("User ID is missing. Cannot create reservation.");
                 return;
             }
+            if (!reservation.vehicleId || reservation.vehicleId === 0) {
+                toast.error("Vehicle is not selected. Cannot create reservation.");
+                return;
+            }
             const created = await API.addReservation(reservation);
             toast.success(`Reservation #${created.reservationId} created!`);
             navigate(`/ui/reservations/${created.reservationId}`);
@@ -137,6 +145,9 @@ const AddReservation: React.FC = () => {
 
     const isDateRangeValid = reservation.startDate && reservation.endDate && new Date(reservation.endDate) > new Date(reservation.startDate);
 
+    if (isLoading) {
+        return <div className="form-container"><p>Loading reservation form...</p></div>;
+    }
     return (
         <div className="form-container">
             <h2 className="form-container-title">
@@ -147,6 +158,7 @@ const AddReservation: React.FC = () => {
             <Form>
                 <Row>
                     <Col md={4}>
+                        {/* 5. Il selettore utente ora si basa sulla nuova variabile isManagerOrStaff */}
                         {isManagerOrStaff && (
                             <Form.Group className="mb-3">
                                 <Form.Label>User</Form.Label>
@@ -310,26 +322,28 @@ const AddReservation: React.FC = () => {
                             user.name.toLowerCase().includes(userSearch.toLowerCase()) ||
                             user.email.toLowerCase().includes(userSearch.toLowerCase())
                         ).map((user) => (
-                            <tr key={user.id}>
-                                <td>{user.id}</td>
-                                <td>{user.name}</td>
-                                <td>{user.email}</td>
-                                <td>{user.phoneNumber}</td>
-                                <td>{user.address}</td>
-                                <td>
-                                    <Button
-                                        size="sm"
-                                        variant="success"
-                                        onClick={() => {
-                                            setReservation(prev => ({ ...prev, userId: user.id }));
-                                            setSelectedUser(`${user.name} (${user.email})`);
-                                            setShowUserModal(false);
-                                        }}
-                                    >
-                                        Select
-                                    </Button>
-                                </td>
-                            </tr>
+                            user.id && (
+                                <tr key={user.id}>
+                                    <td>{user.id}</td>
+                                    <td>{user.name}</td>
+                                    <td>{user.email}</td>
+                                    <td>{user.phoneNumber}</td>
+                                    <td>{user.address}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setReservation(prev => ({ ...prev, userId: user.id! }));
+                                                setSelectedUser(`${user.name} (${user.email})`);
+                                                setShowUserModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            )
                         ))}
                         </tbody>
                     </Table>

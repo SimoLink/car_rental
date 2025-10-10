@@ -39,7 +39,7 @@ class MaintenanceController(
     @GetMapping("")
     @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Managers, Staff, and Fleet Managers can view maintenance records
     fun getMaintenances(
-        @RequestParam(required = false) vehicleId: Long,
+        @RequestParam(required = false) vehicleId: Long?,
         @RequestParam(required = false) from: LocalDateTime?,
         @RequestParam(required = false) to: LocalDateTime?,
         @RequestParam(defaultValue = "0") page: Int,

@@ -82,7 +82,7 @@ export interface NoteInt{
     id: number;
     content: string;
     author: string;
-    createdAt: string; // ISO date string
+    createdAt: string;
 }
 
 export interface Reservation {
@@ -90,7 +90,7 @@ export interface Reservation {
     startDate: string;
     endDate: string;
     vehicleId: number;
-    userId: number;
+    userId: string;
     status: string;
 }
 
@@ -98,10 +98,10 @@ export interface VehicleWithDetails extends VehicleInt {
     carModelDetails: CarModel;
 }
 
-export type Role = "CUSTOMER" | "STAFF" | "FLEET_MANAGER";
+export type Role = "CUSTOMER" | "STAFF" | "FLEET_MANAGER" | "MANAGER";
 
 export interface User {
-    id?: number;
+    id?: string;
     name: string;
     email: string;
     phoneNumber: string;

@@ -166,8 +166,16 @@ function Vehicle(props: { mode: string; }){
         setModel(selectedOption);
     }
 
+    const handleGoToMaintenance = () => {
+        const vehicleIdentifier = `ID: ${vehicleId} - ${licensePlate}`;
 
-
+        navigate('/ui/maintenance', {
+            state: {
+                preselectedVehicleId: vehicleId,
+                preselectedVehicleIdentifier: vehicleIdentifier
+            }
+        });
+    };
 
     return(
         <div className='form-container'>
@@ -239,9 +247,11 @@ function Vehicle(props: { mode: string; }){
                             >
                             </Select>
                         </Form.Group>
-                        {(props.mode==='view' && !edit) && <Button className="view-button" onClick={() => navigate(`maintenance`)}>
-                            Maintenance List
-                        </Button>}
+                        {(props.mode === 'view' && !edit) &&
+                            <Button className="view-button" onClick={handleGoToMaintenance}>
+                                Maintenance List
+                            </Button>
+                        }
                     </Col>
                 </Row>
             </Form>}

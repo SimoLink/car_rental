@@ -7,17 +7,20 @@ import { User, Role } from '../utils/interfaces.ts';
 import { HiArrowUturnLeft } from "react-icons/hi2";
 import { LiaCheckCircle } from "react-icons/lia";
 import '../style/form.css';
+import { useUser } from './UserContext.tsx';
+
 
 const UserEdit: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [user, setUser] = useState<User | null>(null);
+    const { refreshUser } = useUser();
 
     useEffect(() => {
         const fetchUser = async () => {
             if (!id) return;
             try {
-                const data = await API.getUser(parseInt(id));
+                const data = await API.getUser(id);
                 setUser(data);
             } catch (error: unknown) {
                 if (error instanceof Error) {
@@ -45,8 +48,9 @@ const UserEdit: React.FC = () => {
     const handleSave = async () => {
         if (!user || !id) return;
         try {
-            await API.updateUser(parseInt(id), user);
+            await API.updateUser(id, user);
             toast.success('User updated successfully!');
+            await refreshUser();
             navigate(`/ui/users/${id}`);
         } catch (error: unknown) {
             if (error instanceof Error) {
@@ -142,6 +146,8 @@ const UserEdit: React.FC = () => {
                                 <option value="CUSTOMER">Customer</option>
                                 <option value="STAFF">Staff</option>
                                 <option value="FLEET_MANAGER">Fleet Manager</option>
+                                <option value="MANAGER">Manager</option>
+
                             </Form.Select>
                         </Form.Group>
 
