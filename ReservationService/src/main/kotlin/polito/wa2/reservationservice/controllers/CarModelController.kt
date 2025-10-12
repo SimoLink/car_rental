@@ -65,7 +65,7 @@ class CarModelController(private val carModelService: CarModelService) {
     @ApiResponse(responseCode = "409", description = "Duplicate car model")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @PostMapping("/models")
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can create car models
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can create car models
     fun createCarModel(@RequestBody carModelDTO: CarModelDTO): ResponseEntity<Long> {
         val newId = carModelService.addCarModel(carModelDTO)
         val location = URI.create("http://localhost:8080/api/v1/models/$newId")
@@ -83,7 +83,7 @@ class CarModelController(private val carModelService: CarModelService) {
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @PutMapping("/models/{carModelId}")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can update car models
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can update car models
     fun updateCarModel(@PathVariable carModelId: Long, @RequestBody carModelDTO: CarModelDTO): CarModelDTO {
         return carModelService.updateCarModel(carModelId, carModelDTO)
     }
@@ -97,7 +97,7 @@ class CarModelController(private val carModelService: CarModelService) {
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @DeleteMapping("/models/{carModelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can delete car models
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Managers, Staff, and Fleet Managers can delete car models
     fun deleteCarModel(@PathVariable carModelId: Long) {
         carModelService.deleteCarModel(carModelId)
     }

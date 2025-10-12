@@ -34,7 +34,7 @@ class VehicleController(
     @ApiResponse(responseCode = "400", description = "Invalid sort or filter parameters")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Staff, Fleet Managers, and Managers can view all vehicles
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'CUSTOMER')") // Staff, Fleet Managers, and Managers can view all vehicles
     fun getVehicles(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
@@ -83,7 +83,7 @@ class VehicleController(
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @PostMapping("")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can create new vehicles
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Managers and Fleet Managers can create new vehicles
     fun createVehicle(@RequestBody request: CreateVehicleRequest): VehicleDTO {
         return vehicleService.createVehicle(
             carModelId = request.carModelId,
@@ -103,7 +103,7 @@ class VehicleController(
     @ApiResponse(responseCode = "404", description = "Vehicle not found")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @PutMapping("/{vehicleId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can update vehicles
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Fleet Managers can update vehicles
     fun updateVehicle(
         @PathVariable vehicleId: Long,
         @RequestBody @Valid vehicleDTO: UpdateVehicleDTO
@@ -120,7 +120,7 @@ class VehicleController(
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @DeleteMapping("/{vehicleId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can delete vehicles
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Fleet Managers can delete vehicles
     fun deleteVehicle(@PathVariable vehicleId: Long) {
         vehicleService.deleteVehicle(vehicleId)
     }
@@ -135,7 +135,7 @@ class VehicleController(
     @ApiResponse(responseCode = "404", description = "Vehicle not found")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @PatchMapping("/{vehicleId}", consumes = ["application/json-patch+json"])
-    @PreAuthorize("hasAnyRole('MANAGER', 'FLEET_MANAGER')") // Only Managers and Fleet Managers can patch vehicles
+    @PreAuthorize("hasAnyRole('FLEET_MANAGER')") // Only Fleet Managers can patch vehicles
     fun patchVehicle(
         @PathVariable vehicleId: Long,
         @RequestBody patch: JsonPatch

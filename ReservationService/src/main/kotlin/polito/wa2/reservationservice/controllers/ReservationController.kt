@@ -54,7 +54,7 @@ class ReservationController(private val reservationService: ReservationService) 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -94,7 +94,7 @@ class ReservationController(private val reservationService: ReservationService) 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -125,13 +125,13 @@ class ReservationController(private val reservationService: ReservationService) 
     )
     @PostMapping("")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('STAFF','CUSTOMER')")
     fun createReservation(@RequestBody @Valid reservationDTO: ReservationDTO, authentication: Authentication): ResponseEntity<ReservationDTO> {
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -165,24 +165,13 @@ class ReservationController(private val reservationService: ReservationService) 
         responseCode = "500", description = "Internal server error"
     )
     @PutMapping("/{reservationId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'CUSTOMER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     fun updateReservation(
         @PathVariable reservationId: Long,
         @RequestBody @Valid reservationDTO: ReservationDTO,
         authentication: Authentication
     ): ResponseEntity<ReservationDTO> {
         val jwt= authentication.principal as Jwt
-        val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
-
-
-        if ("CUSTOMER" in roles) {
-            val authUserId = jwt.claims["sub"] as? String
-                ?: return ResponseEntity.status(403).build()
-
-            if (!reservationService.isReservationOwnedBy(reservationId, authUserId)) {
-                return ResponseEntity.status(403).build()
-            }
-        }
 
         return ResponseEntity.ok(reservationService.updateReservation(
             reservationId = reservationId,
@@ -212,7 +201,7 @@ class ReservationController(private val reservationService: ReservationService) 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
