@@ -115,6 +115,16 @@ spring:
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, trackingmanagement
 
+          # Analytics Reporting Service (port 8086)
+          - id: analytics_route
+            uri: http://localhost:8086
+            predicates:
+              - Path=/api/v1/analytics/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token agli User Management Services
+              - SetResponseHeader=Route-Matched, analytics
+
           # Frontend UI Redirect (port 5173) - Nota: la direttiva del lab mostra un redirect in un altro modo
           # Devi verificare come il Lab gestisce i redirect con Gateway MVC. L'esempio che hai dato mostra:
           # - id: ui
