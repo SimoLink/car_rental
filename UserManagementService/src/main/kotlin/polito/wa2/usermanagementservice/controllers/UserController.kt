@@ -30,7 +30,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 @Tag(name = "Users", description = "User management API")
 class UserController (private val userService: UserService) {
 
-    @Operation(summary = "Get all users",
+    /*@Operation(summary = "Get all users",
         description = "Get all users in the database")
     @ApiResponse(
         responseCode = "200", description = "Users retrieved successfully"
@@ -82,7 +82,7 @@ class UserController (private val userService: UserService) {
     @PreAuthorize("hasRole('MANAGER')") // Only Managers can view all fleet managers
     fun getAllFleetManagers(): List<UserDTO> {
         return userService.getAllFleetManagers()
-    }
+    }*/
 
     @Operation(summary = "Get user by userID",
         description = "retrieve a user by its ID")
@@ -164,7 +164,7 @@ class UserController (private val userService: UserService) {
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -213,7 +213,7 @@ class UserController (private val userService: UserService) {
     )
     @PutMapping("/users/{userId}/reliability")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasRole('MANAGER') or hasRole('RESERVATION_SYSTEM')") // Only Managers can update reliability scores
+    @PreAuthorize("hasRole('RESERVATION_SYSTEM')") // Only Managers can update reliability scores
     fun updateReliabilityScore(
         @PathVariable userId: String,
         @RequestBody delta: Int
