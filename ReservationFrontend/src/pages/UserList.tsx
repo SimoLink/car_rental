@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, ListGroup, Row, Col, Form } from 'react-bootstrap';
+import { ListGroup, Row, Col, Form } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../utils/interfaces.ts';
 import API from '../service/API.ts';
@@ -12,10 +12,11 @@ const UserList: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [roleFilter, setRoleFilter] = useState<string>('ALL');
 
-    const { dbUser, isLoading: isUserLoading } = useUser();
+    const { isLoading: isUserLoading } = useUser();
+    //const { dbUser, isLoading: isUserLoading } = useUser();
 
-    const userRole = dbUser?.role;
-    const isManager = userRole === "MANAGER";
+    //const userRole = dbUser?.role;
+    //const isManager = userRole === "MANAGER";
 
     useEffect(() => {
         const fetchUsers = async () => {
@@ -67,11 +68,11 @@ const UserList: React.FC = () => {
         <div>
             <div className="d-flex justify-content-between align-items-center">
                 <h1>Users</h1>
-                {isManager && (
+                {/*isManager && (
                     <Button className="add-button" onClick={() => navigate('new')}>
                         Add User
                     </Button>
-                )}
+                )*/}
 
             </div>
 

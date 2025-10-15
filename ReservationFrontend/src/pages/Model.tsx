@@ -39,7 +39,7 @@ function Model(props: { mode: string; }){
     const { dbUser, isLoading: isUserLoading } = useUser();
 
     const userRole = dbUser?.role;
-    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
+    const canEdit = userRole === "FLEET_MANAGER";
     const minYear = 1900;
     const maxYear = new Date().getFullYear();
     const years = [];

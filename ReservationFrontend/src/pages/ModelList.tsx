@@ -34,7 +34,7 @@ const ModelList: React.FC = () => {
     const { dbUser, isLoading } = useUser();
 
     const userRole = dbUser?.role;
-    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
+    const canEdit = userRole === "FLEET_MANAGER";
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };

@@ -7,6 +7,7 @@ import API from "../service/API.ts";
 import { Reservation } from '../utils/interfaces.ts';
 import { toast } from 'react-toastify';
 import {PiTrash} from "react-icons/pi";
+import {useUser} from "./UserContext.tsx";
 
 const ReservationList: React.FC = () => {
     const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -17,6 +18,11 @@ const ReservationList: React.FC = () => {
     const [vehicleId, setVehicleId] = useState<number | null>(null);
     const [userId, setUserId] = useState<number | null>(null);
     const [showFilter, setShowFilter] = useState(false);
+    const { dbUser } = useUser();
+
+    const userRole = dbUser?.role;
+    const canDelete = userRole === "STAFF" || userRole === "MANAGER" || userRole === "CUSTOMER";
+    const canCreate = userRole === "STAFF"  || userRole === "CUSTOMER";
 
     const handleDelete = async (id: number) => {
         if (!window.confirm(`Are you sure you want to delete reservation #${id}?`)) return;
@@ -74,9 +80,9 @@ const ReservationList: React.FC = () => {
         <div>
             <div className="d-flex justify-content-between align-items-center">
                 <h1>Reservations</h1>
-                <Button className='add-button' onClick={() => navigate('new')}>
+                {canCreate && <Button className='add-button' onClick={() => navigate('new')}>
                     Add Reservation
-                </Button>
+                </Button> }
             </div>
             <div className="filter-container">
             <Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>
@@ -113,7 +119,7 @@ const ReservationList: React.FC = () => {
     await handleDelete(res.reservationId);
 }}>
 
-        <PiTrash size={22}></PiTrash>
+        {canDelete && <PiTrash size={22}></PiTrash> }
     </span>
                                 </Col>
 

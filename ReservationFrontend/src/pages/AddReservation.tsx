@@ -148,6 +148,7 @@ const AddReservation: React.FC = () => {
     if (isLoading) {
         return <div className="form-container"><p>Loading reservation form...</p></div>;
     }
+
     return (
         <div className="form-container">
             <h2 className="form-container-title">

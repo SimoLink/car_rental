@@ -9,6 +9,7 @@ import API from "../service/API.ts";
 import {CarModel, VehicleInt, vehicleStatusOptions} from "../utils/interfaces.ts";
 import Select from "react-select";
 import {toast} from "react-toastify";
+import {useUser} from "./UserContext.tsx";
 
 const ModelList: React.FC = () => {
     const [vehicles, setVehicles] = useState<VehicleInt[]>([]);
@@ -33,6 +34,11 @@ const ModelList: React.FC = () => {
         key: '',
         order: '',
     });
+
+    const { dbUser, isLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "FLEET_MANAGER";
 
     useEffect(() => {
         setLoading(true)
@@ -146,13 +152,24 @@ const ModelList: React.FC = () => {
         });
     }
 
+    if (isLoading) {
+        return (
+            <div>
+                <h1>Vehicles List</h1>
+                <div className="document-list">
+                    <p>Loading user permissions...</p>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div>
             <div className="d-flex justify-content-between align-items-center">
                 <h1>Vehicles</h1>
-                <Button className='add-button' onClick={() => navigate('new')}>
+                { canEdit && <Button className='add-button' onClick={() => navigate('new')}>
                     Add Vehicle
-                </Button>
+                </Button> }
             </div>
             <div className="filter-container">
             <Button onClick={()=>setShow(true)} className='filter-button'>
@@ -186,7 +203,7 @@ const ModelList: React.FC = () => {
                       e.stopPropagation();
                       await deleteVehicle(car.vehicleId);
                   }}>
-                      <PiTrash size={22}></PiTrash>
+                      { canEdit &&  <PiTrash size={22}></PiTrash> }
                   </span>
                                 </Col>
                             </Row>

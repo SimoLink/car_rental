@@ -8,6 +8,7 @@ import { LiaCheckCircle } from "react-icons/lia";
 import API from "../service/API.ts";
 import { MaintenanceRecord, CreateMaintenancePayload, VehicleInt } from '../utils/interfaces';
 import {toast} from "react-toastify";
+import {useUser} from "./UserContext.tsx";
 
 interface ApiError {
     message: string;
@@ -31,6 +32,10 @@ function Maintenance(props: { mode: string; }){
     const [endServiceDate, setEndServiceDate] = useState<string | undefined>(undefined);
     const [edit, setEdit] = useState(props.mode==='add');
     const [loading, setLoading] = useState(props.mode !== 'add');
+    const { dbUser } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
 
     useEffect(() => {
         const loadData = async () => {
@@ -161,7 +166,7 @@ function Maintenance(props: { mode: string; }){
                 <h2 className='form-container-title'>
                     <HiArrowUturnLeft className='back-button' data-testid='back' onClick={handleBack}/>
                     {pageTitle}
-                    {(props.mode === 'view' && !edit) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={handleEditChange}/>}
+                    {(props.mode === 'view' && !edit && canEdit) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={handleEditChange}/>}
                     {(props.mode === 'add' || edit) && <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={handleSubmit}/>}
                 </h2>
                 {(!loading || props.mode==='add') && <Form>

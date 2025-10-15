@@ -9,6 +9,7 @@ import { LiaCheckCircle } from "react-icons/lia";
 import API from "../service/API.ts";
 import {VehicleInt,CarModel,vehicleStatusOptions} from '../utils/interfaces';
 import {toast} from "react-toastify";
+import {useUser} from "./UserContext.tsx";
 
 
 
@@ -26,6 +27,10 @@ function Vehicle(props: { mode: string; }){
     const [carModels, setCarModels] = useState<CarModel[]>([]);
     const [errors, setErrors] = useState<{ model?: string; licensePlate?: string; vin?: string; kilometresTravelled?: string }>({});
     const [loading, setLoading] = useState(true);
+    const { dbUser } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "FLEET_MANAGER";
 
     useEffect(() => {
         const loadData = async() =>{
@@ -182,7 +187,7 @@ function Vehicle(props: { mode: string; }){
             <h2 className='form-container-title'>
                 <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
                 {props.mode==='view' ? model.label : 'New Vehicle'}
-                {(props.mode === 'view' && !edit && !loading) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>}
+                {(props.mode === 'view' && !edit && !loading && canEdit) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>}
                 {(edit && !loading) && <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={() => void handleSubmit() }/>}
             </h2>
             {(!loading || props.mode==='add')  && <Form>

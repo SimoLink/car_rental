@@ -7,7 +7,7 @@ import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
 import Select from "react-select";
 import {toast} from "react-toastify";
-
+import {useUser} from "./UserContext.tsx";
 
 const MaintenanceList: React.FC = () => {
     const [maintenances, setMaintenances] = useState<MaintenanceRecord[]>([]);
@@ -43,6 +43,11 @@ const MaintenanceList: React.FC = () => {
         sortBy: '',
         sortDirection: '',
     });
+
+    const { dbUser, isLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
 
     useEffect(() => {
         const preselectedVehicleId = location.state?.preselectedVehicleId;
@@ -167,13 +172,24 @@ const MaintenanceList: React.FC = () => {
         }
     };
 
+    if (isLoading) {
+        return (
+            <div>
+                <h1>Maintenances</h1>
+                <div className="document-list">
+                    <p>Loading user permissions...</p>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div>
             <div className="d-flex justify-content-between align-items-center">
                 <h1>All Maintenances</h1>
-                <Button className='add-button' onClick={handleAddMaintenance}>
+                {canEdit && <Button className='add-button' onClick={handleAddMaintenance}>
                     Add Maintenance
-                </Button>
+                </Button> }
             </div>
             <div className="filter-container">
                 <Button onClick={()=>setShow(true)} className='filter-button'>

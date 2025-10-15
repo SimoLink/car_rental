@@ -16,6 +16,8 @@ const ReservationDetail: React.FC = () => {
 
     const { dbUser, isLoading: isUserLoading } = useUser();
 
+    const isOwner = dbUser && reservation && dbUser.id === reservation.userId;
+
     function getCookie(name: string): string {
         const value = `; ${document.cookie}`;
         const parts = value.split(`; ${name}=`);
@@ -80,7 +82,7 @@ const ReservationDetail: React.FC = () => {
 
         if (userRole === "CUSTOMER") {
             const isOwner = dbUser.id === reservation.userId;
-            return { canView: isOwner, canEdit: isOwner };
+            return { canView: isOwner, canEdit: false };
         }
 
         return { canView: false, canEdit: false };
@@ -148,14 +150,14 @@ const ReservationDetail: React.FC = () => {
                 <Col md={4}><strong>User ID:</strong></Col>
                 <Col md={8}>{reservation.userId}</Col>
             </Row>
-            {reservation.status === "PENDING_PAYMENT" || reservation.status === "PAYMENT_IN_PROGRESS" ? (
+            {(reservation.status === "PENDING_PAYMENT" || reservation.status === "PAYMENT_IN_PROGRESS") && isOwner && (
                 <Button
                     variant="warning"
                     onClick={() => navigate(`/ui/payment/${reservation.reservationId}`)}
                 >
                     Payment pending
                 </Button>
-            ) : null}
+            )}
         </div>
     );
 };
