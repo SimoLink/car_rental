@@ -399,7 +399,7 @@ async function addNote(id: number, note: NoteInt) {
     return await response.json();
 }
 
-async function getAllReservations(page: number, size: number, userId?: number | null, vehicleId?: number | null): Promise<Reservation[] | undefined> {
+async function getAllReservations(page: number, size: number, userId?: string | null, vehicleId?: number | null): Promise<Reservation[] | undefined> {
     const params = new URLSearchParams({
 
         page: page.toString(),

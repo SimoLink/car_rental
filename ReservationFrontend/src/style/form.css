@@ -153,3 +153,10 @@ textarea.form-control {
     background-color: #e9ecef;
 }
 
+.form-notice {
+    color: red; /* Un grigio scuro per non essere troppo invadente */
+    text-align: center;
+    margin-top: -10px; /* Per avvicinarlo al titolo */
+    margin-bottom: 20px;
+    font-style: italic;
+}
