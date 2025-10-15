@@ -122,7 +122,7 @@ function Maintenance(props: { mode: string; }){
 
         if (props.mode === 'add') {
             try {
-                const createdMaintenance = await API.addMaintenance(payload);
+                await API.addMaintenance(payload);
                 setEdit(false);
                 toast.success("Maintenance record created successfully!");
                 navigate(`/ui/maintenance`);

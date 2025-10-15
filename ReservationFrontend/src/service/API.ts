@@ -647,7 +647,7 @@ async function getAllFleetManagers(): Promise<User[]> {
     return await response.json();
 }
 
-async function updateUser(id: string, user: User): Promise<User> {
+async function updateUser(id: string, user: Partial<User>): Promise<User> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {
@@ -671,7 +671,7 @@ async function updateUser(id: string, user: User): Promise<User> {
     return await response.json();
 }
 
-async function deleteUser(id: number): Promise<void> {
+async function deleteUser(id: string): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {

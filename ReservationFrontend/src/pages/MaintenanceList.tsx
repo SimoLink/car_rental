@@ -19,7 +19,7 @@ const MaintenanceList: React.FC = () => {
     const [toInput, setToInput] = useState<string>('');
     const [vehicleIdInput, setVehicleIdInput] = useState<string>('');
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
-    const [vehicleIdFilter, setVehicleIdFilter] = useState<string>('');
+    const [, setVehicleIdFilter] = useState<string>('');
 
     const [filter, setFilter] = useState({
         from: '',
