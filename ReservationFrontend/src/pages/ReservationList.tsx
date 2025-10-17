@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form, Table} from 'react-bootstrap';
+import { Button, ListGroup, Row, Col, Modal, Form, Table, InputGroup } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import '../style/list.css';
 import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
 import { Reservation, User, VehicleInt } from '../utils/interfaces.ts';
 import { toast } from 'react-toastify';
-import {PiTrash} from "react-icons/pi";
-import {useUser} from "./UserContext.tsx";
+import { PiTrash } from "react-icons/pi";
+import { useUser } from "./UserContext.tsx";
+import Select from "react-select";
 
 const ReservationList: React.FC = () => {
     const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -15,11 +16,28 @@ const ReservationList: React.FC = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+
+    const [searchId, setSearchId] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
+    // --- STATO PER I FILTRI ---
     const [vehicleId, setVehicleId] = useState<number | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
     const [showFilter, setShowFilter] = useState(false);
+
+    // --- NUOVO STATO PER IL MODALE DI ORDINAMENTO ---
+    const [showSort, setShowSort] = useState(false);
+    const [keySort, setKeySort] = useState({ value: 'startDate', label: 'Start Date' });
+    const [sortOrder, setSortOrder] = useState({ value: 'DESC', label: 'Descending' });
+
+    // Stato finale per l'ordinamento inviato all'API
+    const [sortBy, setSortBy] = useState('startDate');
+    const [sortDirection, setSortDirection] = useState('DESC');
+
     const { dbUser, isLoading: isUserLoading } = useUser();
 
+    // Stato per i modali di selezione
     const [showUserModal, setShowUserModal] = useState(false);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [selectedUser, setSelectedUser] = useState<string>('');
@@ -30,10 +48,40 @@ const ReservationList: React.FC = () => {
     const [vehicleSearch, setVehicleSearch] = useState('');
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
 
+    // --- RUOLI E PERMESSI ---
     const userRole = dbUser?.role;
     const canDelete = userRole === "STAFF" || userRole === "MANAGER" || userRole === "CUSTOMER";
-    const canCreate = userRole === "STAFF"  || userRole === "CUSTOMER";
+    const canCreate = userRole === "STAFF" || userRole === "CUSTOMER";
     const isManagerOrStaff = userRole === "MANAGER" || userRole === "STAFF";
+
+    const handleSearchById = async () => {
+        if (!searchId.trim()) {
+            toast.warn("Please enter a Reservation ID.");
+            return;
+        }
+
+        const reservationId = parseInt(searchId, 10);
+        if (isNaN(reservationId)) {
+            toast.error("Please enter a valid number for the ID.");
+            return;
+        }
+
+        setIsSearching(true);
+        try {
+            const reservation = await API.getReservationById(reservationId);
+            if (reservation) {
+                // Successo: naviga alla pagina di dettaglio
+                navigate(`/ui/reservations/${reservationId}`);
+            } else {
+                // L'API ha risposto correttamente ma non ha trovato nulla (404)
+                toast.info(`Reservation with ID ${reservationId} not found.`);
+            }
+        } catch (error: any) {
+            toast.error(error.message || "An error occurred during the search.");
+        } finally {
+            setIsSearching(false);
+        }
+    };
 
     useEffect(() => {
         if (dbUser && !isManagerOrStaff && dbUser.id) {
@@ -68,10 +116,14 @@ const ReservationList: React.FC = () => {
         const fetchReservations = async () => {
             setLoading(true);
             try {
-                const data = await API.getAllReservations(currentPage - 1, 10, userId, vehicleId);
+                const formattedStartDate = startDate ? `${startDate}T00:00:00` : null;
+                const formattedEndDate = endDate ? `${endDate}T23:59:59` : null;
+
+                const data = await API.getAllReservations(
+                    currentPage - 1, 10, sortBy, sortDirection, userId, vehicleId, formattedStartDate, formattedEndDate
+                );
                 if (!data) return;
                 setReservations(data);
-                setLoading(false);
                 setTotalPages(2);
             } catch (error: unknown) {
                 if (error instanceof Error) {
@@ -84,11 +136,36 @@ const ReservationList: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+            } finally {
+                setLoading(false);
             }
         };
 
         void fetchReservations();
-    }, [currentPage, userId, vehicleId, isUserLoading]);
+    }, [currentPage, userId, vehicleId, isUserLoading, sortBy, sortDirection, startDate, endDate]);
+
+    // --- NUOVE FUNZIONI PER GESTIRE IL MODALE DI ORDINAMENTO ---
+    const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
+        if (selectedOption) setKeySort(selectedOption);
+    };
+
+    const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
+        if (selectedOption) setSortOrder(selectedOption);
+    };
+
+    const applySort = () => {
+        setSortBy(keySort.value);
+        setSortDirection(sortOrder.value);
+        setShowSort(false);
+    };
+
+    const clearSort = () => {
+        setKeySort({ value: 'startDate', label: 'Start Date' });
+        setSortOrder({ value: 'DESC', label: 'Descending' });
+        setSortBy('startDate');
+        setSortDirection('DESC');
+        setShowSort(false);
+    };
 
     const openUserModal = async () => {
         try {
@@ -104,7 +181,7 @@ const ReservationList: React.FC = () => {
         }
     };
 
-    const openVehicleModal = async () => {
+    async () => {
         try {
             const vehicles = await API.getAllVehicles(0, 100, null, '', '', 'licensePlate', 'ASC');
             if (vehicles) {
@@ -125,229 +202,305 @@ const ReservationList: React.FC = () => {
         <div>
             <div className="d-flex justify-content-between align-items-center">
                 <h1>{isManagerOrStaff ? "All Reservations" : "My Reservations"}</h1>
-                {canCreate && <Button className='add-button' onClick={() => navigate('new')}>
-                    Add Reservation
-                </Button> }
+                {canCreate && <Button className='add-button' onClick={() => navigate('new')}>Add Reservation</Button>}
             </div>
+
+            {isManagerOrStaff && (
+                <div className="my-3">
+                    <h5>Search by Reservation ID</h5>
+                    <InputGroup>
+                        <Form.Control
+                            type="number"
+                            placeholder="Enter Reservation ID"
+                            value={searchId}
+                            onChange={(e) => setSearchId(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleSearchById(); }}
+                        />
+                        <Button variant="primary" onClick={handleSearchById} disabled={isSearching}>
+                            {isSearching ? 'Searching...' : 'Search'}
+                        </Button>
+                    </InputGroup>
+                </div>
+            )}
+
+            {/* PULSANTI FILTRI E ORDINAMENTO */}
             <div className="filter-container">
-                {isManagerOrStaff && ( <Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button> )}
+                {isManagerOrStaff && (<Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>)}
+                <Button className='filter-button' onClick={() => setShowSort(true)}>Sort</Button>
             </div>
-            <div className="document-list">
-                <ListGroup className="document-list-item">
-                    <ListGroup.Item className="document-list-item-header">
-                        <Row>
-                            <Col md={1}>ReservationID</Col>
-                            <Col md={1}>Start Date</Col>
-                            <Col md={1}>End Date</Col>
-                            <Col md={1}>VehicleID</Col>
-                            {isManagerOrStaff && <Col md={1}>UserID</Col>}
-                            <Col md={1}>Status</Col>
-                            <Col md={1}></Col>
-                        </Row>
-                    </ListGroup.Item>
 
-                    {reservations.length > 0 && reservations.map((res) => (
-                        <ListGroup.Item
-                            key={res.reservationId}
-                            onClick={() => navigate(`/ui/reservations/${res.reservationId}`)}
-                        >
-                            <Row>
-                                <Col md={1}>{res.reservationId}</Col>
-                                <Col md={1}>{res.startDate.slice(0, 10)}</Col>
-                                <Col md={1}>{res.endDate.slice(0, 10)}</Col>
-                                <Col md={1}>{res.vehicleId}</Col>
-                                {isManagerOrStaff && <Col md={1}>{res.userId}</Col>}
-                                <Col md={1}>{res.status}</Col>
-                                <Col md={1} className='fileicon' role="button">
-                                <span className='filesymbol' role="button" onClick={async (e) => {
-                                    e.stopPropagation();
-                                    await handleDelete(res.reservationId);
-                                }}>
-                                    {canDelete && <PiTrash size={22}></PiTrash> }
+            <ListGroup className="document-list-item">
+                {/* INTESTAZIONI TABELLA (ORA STATICHE) */}
+                <ListGroup.Item className="document-list-item-header">
+                    <Row>
+                        <Col md={1}>ID</Col>
+                        <Col md={2}>Start Date</Col>
+                        <Col md={2}>End Date</Col>
+                        <Col md={1}>VehicleID</Col>
+                        {isManagerOrStaff && <Col md={2}>UserID</Col>}
+                        <Col md={1}>Status</Col>
+                        <Col md={1}></Col>
+                    </Row>
+                </ListGroup.Item>
+
+                {reservations.length > 0 && reservations.map((res) => (
+                    <ListGroup.Item key={res.reservationId} onClick={() => navigate(`/ui/reservations/${res.reservationId}`)}>
+                        <Row>
+                            <Col md={1}>{res.reservationId}</Col>
+                            <Col md={2}>{new Date(res.startDate).toLocaleDateString()}</Col>
+                            <Col md={2}>{new Date(res.endDate).toLocaleDateString()}</Col>
+                            <Col md={1}>{res.vehicleId}</Col>
+                            {isManagerOrStaff && <Col md={2}>{res.userId}</Col>}
+                            <Col md={1}>{res.status}</Col>
+                            <Col md={1} className='fileicon'>
+                                <span className='filesymbol' role="button" onClick={async (e) => { e.stopPropagation(); await handleDelete(res.reservationId); }}>
+                                    {canDelete && <PiTrash size={22} />}
                                 </span>
-                                </Col>
-                            </Row>
-                        </ListGroup.Item>
-                    ))}
-
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && reservations.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading reservations..." : "No reservation found."}
                             </Col>
                         </Row>
                     </ListGroup.Item>
-                </ListGroup>
+                ))}
 
-                <Modal show={showFilter} onHide={() => setShowFilter(false)}>
-                    <Modal.Header closeButton>
-                        <Modal.Title>Filters</Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <Form>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>User</Form.Label>
-                                    <div className="input-group">
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Click 'Select' to choose user"
-                                            value={selectedUser}
-                                            readOnly
-                                        />
-                                        <Button variant="primary" onClick={openUserModal}>Select</Button>
-                                    </div>
-                                </Form.Group>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Vehicle</Form.Label>
-                                <div className="input-group">
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Click 'Select' to choose a vehicle"
-                                        readOnly
-                                        value={selectedVehicleIdentifier}
-                                    />
-                                    <Button variant="primary" onClick={openVehicleModal}>Select</Button>
-                                </div>
-                            </Form.Group>
-                        </Form>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="info" onClick={() => {
-                            if (isManagerOrStaff) {
-                                setUserId(null);
-                                setSelectedUser('');
-                            }
-                            setVehicleId(null);
-                            setSelectedVehicleIdentifier('');
-                        }}>
-                            Clear
-                        </Button>
-                        <Button variant="outline-warning" onClick={() => setShowFilter(false)}>
-                            Apply
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
+                <ListGroup.Item className="document-list-empty" hidden={!loading && reservations.length > 0}>
+                    <Row><Col className="text-center" md={12}>{loading ? "Loading reservations..." : "No reservation found."}</Col></Row>
+                </ListGroup.Item>
+            </ListGroup>
 
-                <Modal show={showUserModal} onHide={() => setShowUserModal(false)} size="lg">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Select a User</Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                        <Form.Group className="mb-3" controlId="userSearch">
-                            <Form.Control
-                                type="text"
-                                placeholder="Search by name or email"
-                                value={userSearch}
-                                onChange={e => setUserSearch(e.target.value)}
-                                autoFocus
-                            />
-                        </Form.Group>
-
-                        <Table striped bordered hover responsive>
-                            <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th>Phone</th>
-                                <th>Address</th>
-                                <th></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {allUsers.filter(user =>
-                                user.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-                                user.email.toLowerCase().includes(userSearch.toLowerCase())
-                            ).map((user) => (
-                                user.id && (
-                                    <tr key={user.id}>
-                                        <td>{user.id}</td>
-                                        <td>{user.name}</td>
-                                        <td>{user.email}</td>
-                                        <td>{user.phoneNumber}</td>
-                                        <td>{user.address}</td>
-                                        <td>
-                                            <Button
-                                                size="sm"
-                                                variant="success"
-                                                onClick={() => {
-                                                    setUserId(user.id!);
-                                                    setSelectedUser(`${user.name} (${user.email})`);
-                                                    setShowUserModal(false);
-                                                }}
-                                            >
-                                                Select
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                )
-                            ))}
-                            </tbody>
-                        </Table>
-                    </Modal.Body>
-                </Modal>
-                <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Select a Vehicle</Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+            <Modal show={showFilter} onHide={() => setShowFilter(false)}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Filters</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <Form>
+                        {/* --- IMPROVEMENT: Aggiunti i controlli per utente e veicolo --- */}
                         <Form.Group className="mb-3">
-                            <Form.Control
-                                type="text"
-                                placeholder="Search by license plate or model..."
-                                value={vehicleSearch}
-                                onChange={e => setVehicleSearch(e.target.value)}
-                                autoFocus
+                            <Form.Label>User</Form.Label>
+                            <div className="d-flex">
+                                <Form.Control
+                                    type="text"
+                                    value={selectedUser}
+                                    readOnly
+                                    placeholder="Select a user"
+                                />
+                                <Button variant="primary" onClick={openUserModal}>
+                                    Select
+                                </Button>                            </div>
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Vehicle</Form.Label>
+                            <div className="d-flex">
+                                <Form.Control
+                                    type="text"
+                                    value={selectedVehicleIdentifier}
+                                    readOnly
+                                    placeholder="Select a vehicle"
+                                />
+                                <Button variant="primary" onClick={openUserModal}>
+                                    Select
+                                </Button>                            </div>
+                        </Form.Group>
+
+                        <Row>
+                            <Col>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Start Date From</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>End Date To</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Form>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="info" onClick={() => {
+                        if (isManagerOrStaff) {
+                            setUserId(null);
+                            setSelectedUser('');
+                        }
+                        setVehicleId(null);
+                        setSelectedVehicleIdentifier('');
+                        setStartDate('');
+                        setEndDate('');
+                    }}>
+                        Clear
+                    </Button>
+                    <Button variant="outline-warning" onClick={() => setShowFilter(false)}>
+                        Apply
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* NUOVO MODALE PER L'ORDINAMENTO */}
+            <Modal show={showSort} onHide={() => setShowSort(false)}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Sort Reservations</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <Form>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Sort By</Form.Label>
+                            <Select
+                                options={[
+                                    { value: 'id', label: 'ID' },
+                                    { value: 'startDate', label: 'Start Date' },
+                                    { value: 'endDate', label: 'End Date' },
+                                    { value: 'vehicleId', label: 'Vehicle ID' },
+                                    { value: 'userId', label: 'User ID' },
+                                    { value: 'status', label: 'Status' }
+                                ]}
+                                value={keySort}
+                                onChange={handleKeySortChange}
                             />
                         </Form.Group>
-                        <Table striped bordered hover responsive>
-                            <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>License Plate</th>
-                                <th>Model</th>
-                                <th>Status</th>
-                                <th></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {allVehicles && allVehicles
-                                .filter(v =>
-                                    v.licensePlate.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
-                                    v.carModel.toLowerCase().includes(vehicleSearch.toLowerCase())
-                                )
-                                .map(vehicle => (
-                                    <tr key={vehicle.vehicleId}>
-                                        <td>{vehicle.vehicleId}</td>
-                                        <td>{vehicle.licensePlate}</td>
-                                        <td>{vehicle.carModel}</td>
-                                        <td>{vehicle.status}</td>
-                                        <td>
-                                            <Button
-                                                size="sm"
-                                                variant="success"
-                                                onClick={() => {
-                                                    setVehicleId(vehicle.vehicleId);
-                                                    setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
-                                                    setShowVehicleModal(false);
-                                                }}
-                                            >
-                                                Select
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </Table>
-                    </Modal.Body>
-                </Modal>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Order</Form.Label>
+                            <Select
+                                options={[
+                                    { value: 'ASC', label: 'Ascending' },
+                                    { value: 'DESC', label: 'Descending' },
+                                ]}
+                                value={sortOrder}
+                                onChange={handleSortOrderChange}
+                            />
+                        </Form.Group>
+                    </Form>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="info" onClick={clearSort}>Clear</Button>
+                    <Button variant="light" onClick={() => setShowSort(false)}>Close</Button>
+                    <Button variant="outline-warning" onClick={applySort}>Apply</Button>
+                </Modal.Footer>
+            </Modal>
 
-                <Pagination
-                    currentPage={currentPage}
-                    handlePageChange={handlePageChange}
-                    totalPages={totalPages}
-                />
-            </div>
+            <Modal show={showUserModal} onHide={() => setShowUserModal(false)} size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title>Select a User</Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Form.Group className="mb-3" controlId="userSearch">
+                        <Form.Control
+                            type="text"
+                            placeholder="Search by name or email"
+                            value={userSearch}
+                            onChange={e => setUserSearch(e.target.value)}
+                            autoFocus
+                        />
+                    </Form.Group>
+
+                    <Table striped bordered hover responsive>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {allUsers.filter(user =>
+                            user.name.toLowerCase().includes(userSearch.toLowerCase()) ||
+                            user.email.toLowerCase().includes(userSearch.toLowerCase())
+                        ).map((user) => (
+                            user.id && (
+                                <tr key={user.id}>
+                                    <td>{user.id}</td>
+                                    <td>{user.name}</td>
+                                    <td>{user.email}</td>
+                                    <td>{user.phoneNumber}</td>
+                                    <td>{user.address}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setUserId(user.id!);
+                                                setSelectedUser(`${user.name} (${user.email})`);
+                                                setShowUserModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            )
+                        ))}
+                        </tbody>
+                    </Table>
+                </Modal.Body>
+            </Modal>
+
+            <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title>Select a Vehicle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Form.Group className="mb-3">
+                        <Form.Control
+                            type="text"
+                            placeholder="Search by license plate or model..."
+                            value={vehicleSearch}
+                            onChange={e => setVehicleSearch(e.target.value)}
+                            autoFocus
+                        />
+                    </Form.Group>
+                    <Table striped bordered hover responsive>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>License Plate</th>
+                            <th>Model</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {allVehicles && allVehicles
+                            .filter(v =>
+                                v.licensePlate.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                v.carModel.toLowerCase().includes(vehicleSearch.toLowerCase())
+                            )
+                            .map(vehicle => (
+                                <tr key={vehicle.vehicleId}>
+                                    <td>{vehicle.vehicleId}</td>
+                                    <td>{vehicle.licensePlate}</td>
+                                    <td>{vehicle.carModel}</td>
+                                    <td>{vehicle.status}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setVehicleId(vehicle.vehicleId);
+                                                setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                                                setShowVehicleModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </Table>
+                </Modal.Body>
+            </Modal>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages} />
         </div>
     );
 };

@@ -64,6 +64,8 @@ class ReservationService(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
+// ReservationService.kt -> getAllReservations
+
     fun getAllReservations(
         page: Int,
         size: Int,
@@ -77,10 +79,25 @@ class ReservationService(
         if (sortDirection != "ASC" && sortDirection != "DESC") {
             throw IllegalArgumentException("Invalid sort direction: $sortDirection. Allowed values are 'ASC' or 'DESC'.")
         }
-        val list = listOf("id", "userId", "vehicleId", "startDate", "endDate")
-        if (!list.contains(sortBy)) {
+
+        // --- INIZIO BLOCCO MODIFICATO ---
+        val sortFieldMapping = mapOf(
+            "id" to "id",
+            "startDate" to "startDate",
+            "endDate" to "endDate",
+            "status" to "status",
+            "userId" to "userId",
+            "vehicleId" to "vehicle.vehicleId" // Mappiamo "vehicleId" al path corretto
+        )
+
+        if (!sortFieldMapping.containsKey(sortBy)) {
             throw IllegalArgumentException("Invalid sort field: $sortBy.")
         }
+
+        val actualSortBy = sortFieldMapping[sortBy]!! // Otteniamo il path corretto per l'ordinamento
+        // --- FINE BLOCCO MODIFICATO ---
+
+
         if (page < 0 || size <= 0) {
             throw IllegalArgumentException("Page must be greater than or equal to 0 and size must be greater than 0")
         }
@@ -92,7 +109,7 @@ class ReservationService(
         val pageable = PageRequest.of(
             page,
             size,
-            Sort.by(Sort.Order(Sort.Direction.valueOf(sortDirection.uppercase()), sortBy))
+            Sort.by(Sort.Order(Sort.Direction.valueOf(sortDirection.uppercase()), actualSortBy)) // <-- USA IL CAMPO MAPPATO
         )
 
         val spec = ReservationSpecification.buildReservationSpecification(userId, vehicleId, startDate, endDate)

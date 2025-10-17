@@ -11,7 +11,7 @@ import L from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-let DefaultIcon = L.icon({
+const DefaultIcon = L.icon({
     iconUrl: icon,
     shadowUrl: iconShadow,
     iconAnchor: [12, 41]
@@ -22,7 +22,7 @@ const VehicleTrackingDashboard: React.FC = () => {
     const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
     const [loading, setLoading] = useState(true);
     const [mapCenter, setMapCenter] = useState<LatLngExpression>([45.0703, 7.6869]); // Default: Torino
-    const [mapZoom, setMapZoom] = useState(12);
+    const [mapZoom, ] = useState(12);
 
     const [vehicleIdInput, setVehicleIdInput] = useState('');
     const [showAllCoords, setShowAllCoords] = useState(false);

@@ -28,6 +28,7 @@ import { UserProvider } from './pages/UserContext.tsx';
 import ProtectedRoute from "./pages/ProtectedRoute.tsx";
 import RequireProfileCompletion from "./components/RequireProfileCompletion.tsx";
 import VehicleTrackingDashboard from "./pages/VehicleTrackingDashboard.tsx";
+import ReturnReservationPage from "./pages/ReturnReservationPage.tsx";
 
 function App() {
     useEffect(() => { //mi serve per inizializzare il token CSRF
@@ -56,6 +57,14 @@ function App() {
                     <Route path="vehicles/:vehicleId/notes" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "FLEET_MANAGER"]}><NoteList /></ProtectedRoute>}/>
                     <Route path="/reservations" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationList /></ProtectedRoute>} />
                     <Route path="reservations/:id" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationDetail /></ProtectedRoute>} />
+                    <Route
+                        path="reservations/:id/return"
+                        element={
+                            <ProtectedRoute allowedRoles={["Manager", "Staff"]}>
+                                <ReturnReservationPage />
+                            </ProtectedRoute>
+                        }
+                    />
                     <Route path="reservations/:id/edit" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><ReservationEdit /></ProtectedRoute>} />
                     <Route path="reservations/new" element={<ProtectedRoute allowedRoles={["Staff", "Customer"]}><AddReservation /></ProtectedRoute>} />
                     <Route path="users/new" element={<ProtectedRoute allowedRoles={["Manager"]}><AddUser /></ProtectedRoute>} />
@@ -73,7 +82,7 @@ function App() {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     <Route path="*" element={<h1>Page not found</h1>} />
                 </Routes>
                 </RequireProfileCompletion>

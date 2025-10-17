@@ -31,6 +31,8 @@ export const infotainmentOptionsList = [
     { value: "bluetooth", label: "Bluetooth" },
 ];
 
+export type ReservationStatus = "PENDING_PAYMENT" | "CONFIRMED" | "IN_USE" | "COMPLETED" | "PAYMENT_IN_PROGRESS";
+
 export interface MaintenanceRecord {
     maintenanceId: number;
     vehicleId: number;
@@ -91,7 +93,8 @@ export interface Reservation {
     endDate: string;
     vehicleId: number;
     userId: string;
-    status: string;
+    status: ReservationStatus;
+    returnDate?: string | null;
 }
 
 export interface VehicleWithDetails extends VehicleInt {

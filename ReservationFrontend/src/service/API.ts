@@ -399,15 +399,27 @@ async function addNote(id: number, note: NoteInt) {
     return await response.json();
 }
 
-async function getAllReservations(page: number, size: number, userId?: string | null, vehicleId?: number | null): Promise<Reservation[] | undefined> {
+async function getAllReservations(
+    page: number,
+    size: number,
+    sortBy: string,
+    sortDirection: string,
+    userId?: string | null,
+    vehicleId?: number | null,
+    startDate?: string | null,
+    endDate?: string | null
+): Promise<Reservation[] | undefined> {
     const params = new URLSearchParams({
-
         page: page.toString(),
-        size: size.toString()
+        size: size.toString(),
+        sortBy: sortBy,
+        sortDirection: sortDirection
     });
 
-    if (userId !== null && userId !== undefined) params.append("userId", userId.toString());
+    if (userId) params.append("userId", userId);
     if (vehicleId !== null && vehicleId !== undefined) params.append("vehicleId", vehicleId.toString());
+    if (startDate) params.append("startDate", startDate);
+    if (endDate) params.append("endDate", endDate);
 
     const xsrfToken = getCookie('XSRF-TOKEN');
 
@@ -428,6 +440,51 @@ async function getAllReservations(page: number, size: number, userId?: string | 
     }
 
     return await response.json();
+}
+
+async function getReservationById(reservationId: number): Promise<Reservation | undefined> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        if (response.status === 404) {
+            return undefined;
+        }
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail,
+            status: response.status,
+        };
+    }
+
+    return await response.json();
+}
+
+async function pickupReservation(reservationId: number): Promise<void> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}/pickup`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail,
+            status: response.status
+        };
+    }
 }
 
 async function updateReservation(id: number, reservation: Reservation): Promise<Reservation> {
@@ -498,17 +555,23 @@ async function addReservation(reservation: Reservation): Promise<Reservation> {
     return await response.json();
 }
 
-async function returnReservation(reservationId: number, damages: number[]): Promise<void> {
+async function returnReservation(reservationId: number, damages: number[], returnDate: string): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`http://localhost:8084/api/v1/reservations/${reservationId}/return`, {
+
+    const payload = {
+        damage: damages,
+        returnDate: returnDate
+    };
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}/return`, {
         method: 'PUT',
         credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
             'X-XSRF-TOKEN': xsrfToken,
         },
-        body: JSON.stringify(damages)
+        body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
@@ -901,7 +964,8 @@ const API = {
     getAllCoordinatesByReservation,
     getLatestCoordinatesForAllVehicles,
     getLatestCoordinateForVehicle,
-
+    getReservationById,
+    pickupReservation
 }
 
 export default API;
