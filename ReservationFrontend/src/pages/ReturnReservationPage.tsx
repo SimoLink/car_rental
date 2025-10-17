@@ -5,15 +5,14 @@ import { toast } from 'react-toastify';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
 import API from '../service/API';
 import { Reservation } from '../utils/interfaces';
-import '../style/form.css'; 
+import '../style/form.css';
 
 const damageOptions = [
-    { id: 1, label: 'Graffio sulla carrozzeria' },
-    { id: 2, label: 'Ammaccatura' },
-    { id: 3, label: 'Danno al paraurti' },
-    { id: 4, label: 'Crepa nel parabrezza' },
-    { id: 5, label: 'Danno agli pneumatici' },
-    { id: 6, label: 'Altro (specificare nelle note)' }
+    { id: 3,  label: 'Scratch on bodywork' },
+    { id: 5, label: 'Dent in bodywork' },
+    { id: 10, label: 'Bumper damage' },
+    { id: 20, label: 'Cracked windshield' },
+    { id: 22, label: 'Tire damage' }
 ];
 
 const ReturnReservationPage: React.FC = () => {
@@ -21,7 +20,7 @@ const ReturnReservationPage: React.FC = () => {
     const navigate = useNavigate();
 
     const [reservation, setReservation] = useState<Reservation | null>(null);
-    const [returnDate, setReturnDate] = useState(new Date().toISOString().split('T')[0]); 
+    const [returnDate, setReturnDate] = useState(new Date().toISOString().split('T')[0]);
     const [selectedDamages, setSelectedDamages] = useState<number[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,7 +62,7 @@ const ReturnReservationPage: React.FC = () => {
         try {
             await API.returnReservation(reservation.reservationId, selectedDamages, returnDate);
             toast.success('Vehicle returned successfully!');
-            navigate(`/ui/reservations/${reservation.reservationId}`); 
+            navigate(`/ui/reservations/${reservation.reservationId}`);
         } catch (error: any) {
             toast.error(`Return failed: ${error.message}`);
         } finally {
@@ -81,7 +80,7 @@ const ReturnReservationPage: React.FC = () => {
     }
 
     if (!reservation) {
-        return null; 
+        return null;
     }
 
     if (reservation.status !== 'IN_USE') {
@@ -140,7 +139,7 @@ const ReturnReservationPage: React.FC = () => {
                                 key={option.id}
                                 type="checkbox"
                                 id={`damage-${option.id}`}
-                                label={option.label}
+                                label={`${option.label} (-${option.id} points)`}
                                 checked={selectedDamages.includes(option.id)}
                                 onChange={() => handleDamageChange(option.id)}
                             />

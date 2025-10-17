@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize // Import for @PreAuthorize
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
+import polito.wa2.reservationservice.dto.ReturnReservationRequest
 import java.time.LocalDate
 
 
@@ -249,13 +250,16 @@ class ReservationController(private val reservationService: ReservationService) 
     )
     @PutMapping("/{reservationId}/return")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')") // Only Managers and Staff can return reservations
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     fun returnReservation(
         @PathVariable reservationId: Long,
-        @RequestBody damage : List<Int>,
-        @RequestBody returnDate : LocalDate
+        @RequestBody payload: ReturnReservationRequest
     ) {
-        reservationService.returnReservation(reservationId, damage.toTypedArray(), returnDate)
+        reservationService.returnReservation(
+            reservationId,
+            payload.damage.toTypedArray(),
+            payload.returnDate
+        )
     }
 
 }
