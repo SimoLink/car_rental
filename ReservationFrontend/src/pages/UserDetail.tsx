@@ -7,6 +7,7 @@ import { HiArrowUturnLeft } from 'react-icons/hi2';
 import { PiNotePencilThin, PiTrashThin } from 'react-icons/pi';
 import '../style/form.css';
 import API from '../service/API.ts';
+import { useUser } from './UserContext.tsx';
 
 const UserDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -14,13 +15,38 @@ const UserDetail: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    const { dbUser, isLoading: isAuthLoading } = useUser();
+
+    if (isAuthLoading) {
+        return (
+            <div className="text-center mt-5">
+                <Spinner animation="border" />
+                <p>Verifying permissions...</p>
+            </div>
+        );
+    }
+
+    const isCustomerViewingOthersProfile =
+        dbUser &&
+        dbUser.role === 'CUSTOMER' &&
+        typeof dbUser.id !== 'undefined' &&
+        dbUser.id.toString() !== id;
+
+    if (isCustomerViewingOthersProfile) {
+        return (
+            <div className="container mt-4">
+                <h2 className="text-danger p-4 text-center">Access Denied</h2>
+                <p className="text-center">You only have permission to view your own profile.</p>
+            </div>
+        );
+    }
+
     useEffect(() => {
         const fetchUser = async () => {
             if (!id) return;
             try {
                 const data = await API.getUser(id);
                 setUser(data);
-                setLoading(false);
             } catch (error: unknown) {
                 if (error instanceof Error) {
                     console.error(error);
@@ -32,8 +58,9 @@ const UserDetail: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+            } finally {
+                setLoading(false);
             }
-
         };
 
         void fetchUser();
@@ -58,7 +85,6 @@ const UserDetail: React.FC = () => {
                 toast.error('An unknown error occurred.');
             }
         }
-
     };
 
     if (loading) {
@@ -88,7 +114,6 @@ const UserDetail: React.FC = () => {
                     <PiTrashThin className="delete-button" onClick={handleDelete} />
                 </div>
             </h2>
-
 
             <Row className="mb-3">
                 <Col md={4}><strong>Name:</strong></Col>

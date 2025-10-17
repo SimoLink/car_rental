@@ -73,6 +73,8 @@ const Navbar = () => {
                         {isLoggedIn ? (
                             <>
                                 <li className="nav-item">
+                                    <Link className="nav-link" to={`/ui/users/${dbUser.id}`}>Profile</Link>                                </li>
+                                <li className="nav-item">
                                     <span className="navbar-text text-light me-2">
                                         Welcome, {preferredUsername ?? dbUser?.email ?? "User"}!
                                     </span>
