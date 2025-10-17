@@ -109,9 +109,9 @@ spring:
           - id: trackingmanagement_route
             uri: http://localhost:8085
             predicates:
-              - Path=/api/v1/trackings/**, /api/v1/tracking/**
+              - Path=/api/v1/coordinates/**
             filters:
-              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - RewritePath=/api/v1/coordinates(?<segment>.*), /api/v1/coordinates${segment}
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, trackingmanagement
 

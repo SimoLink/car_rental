@@ -111,3 +111,12 @@ export interface User {
     reliabilityScore?: number;
     preferences?: string;
 }
+
+export interface Coordinate {
+    trackingId?: number;
+    vehicleId?: number;
+    reservationId?: number;
+    latitude?: number;
+    longitude?: number;
+    timestamp?: string;
+}

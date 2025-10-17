@@ -48,6 +48,11 @@ const Navbar = () => {
                                 <Link className="nav-link" to="/ui/vehicles">Vehicles</Link>
                             </li>
                         )}
+                        {(isManager || isStaff || isFleet) && (
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/ui/tracking">Tracking</Link>
+                            </li>
+                        )}
                         {(isManager || isStaff || isCustomer) && (
                             <li className="nav-item">
                                 <Link className="nav-link" to="/ui/reservations">Reservations</Link>

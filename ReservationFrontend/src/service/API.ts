@@ -1,5 +1,5 @@
 const url = 'http://localhost:8084';
-import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload} from '../utils/interfaces';
+import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload, Coordinate} from '../utils/interfaces';
 function getCookie(name: string): string {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);
@@ -776,6 +776,92 @@ async function getAvailableVehicles(
     return await response.json();
 }
 
+export async function getAllCoordinatesByVehicle(vehicleId: number): Promise<Record<number, Coordinate[]>> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/vehicle/${vehicleId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch coordinates for vehicle',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getAllCoordinatesByReservation(reservationId: number): Promise<Coordinate[]> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/reservation/${reservationId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch coordinates for reservation',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getLatestCoordinatesForAllVehicles(): Promise<Coordinate[]> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/latest`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch latest coordinates for all vehicles',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getLatestCoordinateForVehicle(vehicleId: number): Promise<Coordinate | null> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/latest/${vehicleId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch latest coordinate for vehicle',
+            status: response.status,
+        };
+    }
+
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+}
+
 const API = {
     getCarModel,
     getAllCarModels,
@@ -810,7 +896,12 @@ const API = {
     getPayment,
     getPaymentByReservation,
     getAvailableVehicles,
-    changeVehicleStatus
+    changeVehicleStatus,
+    getAllCoordinatesByVehicle,
+    getAllCoordinatesByReservation,
+    getLatestCoordinatesForAllVehicles,
+    getLatestCoordinateForVehicle,
+
 }
 
 export default API;
