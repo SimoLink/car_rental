@@ -184,6 +184,20 @@ class ReservationService(
             payload = Json.encodeToString(payload),
             type = "ReservationCreation"
         )
+
+        try {
+            emailService.sendReservationConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = res.reservationId.toString(),
+                carModel = vehicle.carModel.model,
+                startDate = startDate,
+                endDate = endDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send reservation confirmation email: ${e.message}")
+        }
+
         logger.info("Created new reservation with id ${res.reservationId} for vehicle with id $vehicleId for user with id $userId")
         return res
     }
@@ -245,6 +259,20 @@ class ReservationService(
         )
 
         val res = reservationRepository.save(reservation).toDTO()
+
+        try {
+            emailService.sendReservationUpdateEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = res.reservationId.toString(),
+                carModel = vehicle.carModel.model,
+                newStartDate = startDate,
+                newEndDate = endDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send reservation update email: ${e.message}")
+        }
+
         logger.info("Updated reservation with id ${res.reservationId} for vehicle with id $vehicleId for user with id $userId")
         return res
     }
@@ -262,7 +290,6 @@ class ReservationService(
             null
         }
 
-        // Cancella la prenotazione
         val payload = payload(
             reservationId = reservation.id,
             userId = null,
@@ -305,38 +332,56 @@ class ReservationService(
         }
         reservation.status = ReservationStatus.IN_USE.name
         reservationRepository.save(reservation)
+
+        try {
+            val user = userManagementServiceClient.getUserDetails(reservation.userId)
+            emailService.sendPickupConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = reservationId.toString()
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send pickup confirmation email: ${e.message}")
+        }
+
         logger.info("Picked up reservation with id $reservationId")
     }
+
 
     @Transactional
     fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
+
         if(reservation.status != ReservationStatus.valueOf("IN_USE").name) {
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
+
         reservation.status = ReservationStatus.COMPLETED.name
         reservation.returnDate = returnDate
-        var delta = 0
-        if(damage.isNotEmpty()) {
-            damage.forEach {
-                    it -> delta -= it
-            }
-        }else
-            delta += 5
-        try{
-            // USE UserManagementServiceClient for GET
-            userManagementServiceClient.getUserDetails(reservation.userId) // Use toString() for userId
-        } catch (e: Exception) {
-            logger.error("Error fetching user details for ID: ${reservation.userId}", e)
-            throw NoSuchElementException("User with id ${reservation.userId} not found or unreachable service: ${e.message}")
-        }
-        // USE UserManagementServiceClient for PUT
-        userManagementServiceClient.updateUserReliability(reservation.userId, delta) // Use toString() for userId
 
+        var delta = 0
+        if(damage.isNotEmpty()) damage.forEach { delta -= it } else delta += 5
+
+        userManagementServiceClient.getUserDetails(reservation.userId)
+        userManagementServiceClient.updateUserReliability(reservation.userId, delta)
         reservationRepository.save(reservation)
+
+        try {
+            val user = userManagementServiceClient.getUserDetails(reservation.userId)
+            emailService.sendReturnConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = reservationId.toString(),
+                returnDate = returnDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send return confirmation email: ${e.message}")
+        }
+
         logger.info("Returned reservation with id $reservationId")
     }
+
 
     fun updateReservationStatus(reservationId: Long, status: String) {
         val reservation = reservationRepository.findByIdOrNull(reservationId)
