@@ -116,52 +116,30 @@ class UserServiceImpl (private val userRepository: UserRepository) : UserService
         @Valid userDTO: UserDTO
     ): UserDTO {
         logger.info("Attempting to update user with ID: {}", userId)
-        if (userDTO.id != userId){
-            logger.warn("User ID in DTO does not match the provided user ID: {} vs {}", userDTO.id, userId)
+
+        if (userDTO.id != userId) {
             throw IllegalArgumentException("User ID in DTO does not match the provided user ID")
         }
+
         val user = userRepository.findByIdOrNull(userId)
             ?: throw NoSuchElementException("User with ID $userId not found")
 
-        if (userDTO.name.isBlank() || userDTO.email.isBlank() || !userDTO.email.contains("@") || !userDTO.email.contains(".") ||
-            userDTO.phoneNumber.isBlank() || userDTO.address.isBlank() || userDTO.dateOfBirth.isBlank()) {
-            logger.warn("Basic validation failed for user ID {}: {}", userId, userDTO.email)
-            throw IllegalArgumentException("Required fields or format incorrect")
-        }
-
-        val roleType = try {
-            RoleType.valueOf(userDTO.role)
-        } catch (e: IllegalArgumentException) {
-            logger.warn("Attempted to update user ID {} with invalid role: {}", userId, userDTO.role)
-            throw IllegalArgumentException("Invalid role specified: ${userDTO.role}. Valid roles are: ${RoleType.entries.joinToString()}. For 'CUSTOMER' role, reliabilityScore and preferences are optional; they are not allowed for other roles.")
-        }
-
-        if (roleType != RoleType.CUSTOMER) {
-            if (userDTO.reliabilityScore != null || userDTO.preferences?.isNotBlank() == true) {
-                logger.warn("Provided reliabilityScore or preferences for non-CUSTOMER role for user ID {}: {}", userId, userDTO.role)
-                throw IllegalArgumentException("reliabilityScore and preferences are only applicable for CUSTOMER role")
-            }
-        }
-
-        val existingUserWithEmail = userRepository.findByEmail(userDTO.email)
-        if (existingUserWithEmail != null && existingUserWithEmail.id != userId) {
-            logger.warn("Attempted to update user ID {} with duplicate email: {}", userId, userDTO.email)
-            throw DuplicateEmail("Another user with email ${userDTO.email} already exists")
+        if (userDTO.phoneNumber.isBlank() || userDTO.address.isBlank() || userDTO.dateOfBirth.isBlank()) {
+            throw IllegalArgumentException("Required fields (phoneNumber, address, dateOfBirth) must not be blank")
         }
 
         user.apply {
             name = userDTO.name
-            email = userDTO.email
             phoneNumber = userDTO.phoneNumber
             address = userDTO.address
             dateOfBirth = userDTO.dateOfBirth
-            role = userDTO.role
             reliabilityScore = userDTO.reliabilityScore
             preferences = userDTO.preferences
         }
 
         val updatedUser = userRepository.save(user)
-        logger.info("User updated successfully with ID: {}, email: {}, role: {}", updatedUser.id, updatedUser.email, updatedUser.role)
+        logger.info("User updated successfully with ID: {}", updatedUser.id)
+
         return updatedUser.toDTO()
     }
 //    override fun deleteUser(userId: String) {
