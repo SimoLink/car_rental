@@ -68,7 +68,7 @@ class ReservationListener(
                     )
                     ack.acknowledge()
                 }
-                "ReservationCancellation" -> {
+                "ReservationDeletion" -> {
                     val existing = paymentService.getPendingPaymentByResId(reservationId)
                     if (existing == null) {
                         logger.warn("Payment pending not found for reservation cancellation $reservationId")
@@ -86,12 +86,16 @@ class ReservationListener(
                         return
                     }
                     val carModel = payload["carModel"] as String
-                    val price = (payload["price"] as Number).toDouble()
-                    existing.amount = price.toBigDecimal()
                     existing.carModel = carModel
                     existing.updatedAt = LocalDateTime.now()
                     paymentService.updatePayment(existing)
                     ack.acknowledge()
+                }
+                "ReservationReturn" -> {
+                    ack.acknowledge()
+                }
+                else -> {
+                    throw IllegalArgumentException("Unknown type: $type for reservation ID: $reservationId")
                 }
             }
         }catch (e: Exception){

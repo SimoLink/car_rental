@@ -170,16 +170,12 @@ class ReservationController(private val reservationService: ReservationService) 
     fun updateReservation(
         @PathVariable reservationId: Long,
         @RequestBody @Valid reservationDTO: ReservationDTO,
-        authentication: Authentication
     ): ResponseEntity<ReservationDTO> {
-        val jwt= authentication.principal as Jwt
 
         return ResponseEntity.ok(reservationService.updateReservation(
             reservationId = reservationId,
             userId = reservationDTO.userId,
-            vehicleId = reservationDTO.vehicleId,
-            startDate = reservationDTO.startDate,
-            endDate = reservationDTO.endDate
+            vehicleId = reservationDTO.vehicleId
         ))
     }
 

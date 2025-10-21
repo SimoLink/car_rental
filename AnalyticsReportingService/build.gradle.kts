@@ -29,6 +29,8 @@ dependencies {
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("com.github.java-json-tools:json-patch:1.13")
     implementation("org.springframework.kafka:spring-kafka")
     testImplementation("org.testcontainers:kafka")
     implementation("org.springframework.boot:spring-boot-starter-web")
