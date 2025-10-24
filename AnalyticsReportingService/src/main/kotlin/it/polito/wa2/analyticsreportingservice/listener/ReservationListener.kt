@@ -53,9 +53,10 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                         carModel = payload["carModel"] as String,
                         modelYear = (payload["modelYear"] as Number).toInt(),
                         segment = payload["segment"] as String,
-                        numberOfDoors = (payload["numberOfDoors"] as Number).toInt(),
-                        seatingCapacity = (payload["seatingCapacity"] as Number).toInt(),
-                        luggageCapacity = (payload["luggageCapacity"] as Number).toInt(),
+                        airConditioning = payload["airConditioning"] as Boolean,
+                        usb = payload["usb"] as Boolean,
+                        radio = payload["radio"] as Boolean,
+                        bluetooth = payload["bluetooth"] as Boolean,
                         category = payload["category"] as String,
                         engineType = payload["engineType"] as String,
                         transmissionType = payload["transmissionType"] as String,
@@ -80,9 +81,10 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                     val carModel = payload["carModel"] as String
                     val modelYear = (payload["modelYear"] as Number).toInt()
                     val segment = payload["segment"] as String
-                    val numberOfDoors = (payload["numberOfDoors"] as Number).toInt()
-                    val seatingCapacity = (payload["seatingCapacity"] as Number).toInt()
-                    val luggageCapacity = (payload["luggageCapacity"] as Number).toInt()
+                    val airConditioning = payload["airConditioning"] as Boolean
+                    val usb = payload["usb"] as Boolean
+                    val radio = payload["radio"] as Boolean
+                    val bluetooth = payload["bluetooth"] as Boolean
                     val category = payload["category"] as String
                     val engineType = payload["engineType"] as String
                     val transmissionType = payload["transmissionType"] as String
@@ -96,9 +98,10 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                         carModel,
                         modelYear,
                         segment,
-                        numberOfDoors,
-                        seatingCapacity,
-                        luggageCapacity,
+                        airConditioning,
+                        usb,
+                        radio,
+                        bluetooth,
                         category,
                         engineType,
                         transmissionType,

@@ -41,9 +41,10 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         carModel: String,
         modelYear: Int,
         segment: String,
-        numberOfDoors: Int,
-        seatingCapacity: Int,
-        luggageCapacity: Int,
+        airConditioning: Boolean,
+        usb: Boolean,
+        radio: Boolean,
+        bluetooth: Boolean,
         category: String,
         engineType: String,
         transmissionType: String,
@@ -61,9 +62,10 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         updateReservation.carModel= carModel
         updateReservation.modelYear= modelYear
         updateReservation.segment= segment
-        updateReservation.numberOfDoors= numberOfDoors
-        updateReservation.seatingCapacity= seatingCapacity
-        updateReservation.luggageCapacity= luggageCapacity
+        updateReservation.airConditioning= airConditioning
+        updateReservation.usb= usb
+        updateReservation.radio= radio
+        updateReservation.bluetooth= bluetooth
         updateReservation.category= category
         updateReservation.engineType= engineType
         updateReservation.transmissionType= transmissionType

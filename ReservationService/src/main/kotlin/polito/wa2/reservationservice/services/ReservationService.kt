@@ -172,9 +172,10 @@ class ReservationService(
             carModel = vehicle.carModel.model,
             modelYear = vehicle.carModel.modelYear,
             segment = vehicle.carModel.segment,
-            numberOfDoors = vehicle.carModel.numberOfDoors,
-            seatingCapacity = vehicle.carModel.seatingCapacity,
-            luggageCapacity = vehicle.carModel.luggageCapacity,
+            airConditioning = vehicle.carModel.airConditioning,
+            usb = vehicle.carModel.infotainmentOptions.contains("usb"),
+            radio = vehicle.carModel.infotainmentOptions.contains("radio"),
+            bluetooth = vehicle.carModel.infotainmentOptions.contains("bluetooth"),
             category = vehicle.carModel.category,
             engineType = vehicle.carModel.engineType,
             transmissionType = vehicle.carModel.transmissionType,
@@ -249,14 +250,15 @@ class ReservationService(
             carModel = vehicle.carModel.model,
             modelYear = vehicle.carModel.modelYear,
             segment = vehicle.carModel.segment,
-            numberOfDoors = vehicle.carModel.numberOfDoors,
-            seatingCapacity = vehicle.carModel.seatingCapacity,
-            luggageCapacity = vehicle.carModel.luggageCapacity,
+            airConditioning = vehicle.carModel.airConditioning,
+            usb = vehicle.carModel.infotainmentOptions.contains("usb"),
+            radio = vehicle.carModel.infotainmentOptions.contains("radio"),
+            bluetooth = vehicle.carModel.infotainmentOptions.contains("bluetooth"),
             category = vehicle.carModel.category,
             engineType = vehicle.carModel.engineType,
             transmissionType = vehicle.carModel.transmissionType,
             costPerDay = vehicle.carModel.costPerDay,
-            vin = vehicle.vin,
+            vin = vehicle.vin
         )
 
         outboxService.createOutboxEvent(

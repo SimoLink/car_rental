@@ -33,14 +33,13 @@ class AnalyticsReportingEntity(
     var modelYear: Int,
 
     var segment: String,
-    @Column(name = "num_doors")
-    var numberOfDoors: Int,
 
-    @Column(name = "seating_capacity")
-    var seatingCapacity: Int,
+    @Column(name = "air_conditioning")
+    var airConditioning: Boolean,
 
-    @Column(name = "luggage_capacity")
-    var luggageCapacity: Int,
+    var usb: Boolean,
+    var radio: Boolean,
+    var bluetooth: Boolean,
 
     var category: String,
 

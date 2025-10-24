@@ -16,9 +16,10 @@ data class AnalyticsReportingDTO (
     var carModel: String,
     var modelYear: Int,
     var segment: String,
-    var numberOfDoors: Int,
-    var seatingCapacity: Int,
-    var luggageCapacity: Int,
+    var airConditioning: Boolean,
+    var usb: Boolean,
+    var radio: Boolean,
+    var bluetooth: Boolean,
     var category: String,
     var engineType: String,
     var transmissionType: String,
@@ -38,16 +39,16 @@ data class AnalyticsReportingDTO (
 
 fun AnalyticsReportingDTO.toEntity()= AnalyticsReportingEntity(
     this.id, this.reservationId, this.status, this.userId,
-    this.brand, this.carModel, this.modelYear, this.segment, this.numberOfDoors,
-    this.seatingCapacity, this.luggageCapacity, this.category, this.engineType,
+    this.brand, this.carModel, this.modelYear, this.segment, this.airConditioning,
+    this.usb, this.radio, this.bluetooth,  this.category, this.engineType,
     this.transmissionType, this.costPerDay, this.vin,
     this.startDate, this.endDate, this.returnDate, this.price, this.changedCar
 )
 
 fun AnalyticsReportingEntity.toDTO()= AnalyticsReportingDTO(
     this.id, this.reservationId, this.status, this.userId,
-    this.brand, this.carModel, this.modelYear, this.segment, this.numberOfDoors,
-    this.seatingCapacity, this.luggageCapacity, this.category, this.engineType,
+    this.brand, this.carModel, this.modelYear, this.segment, this.airConditioning,
+    this.usb, this.radio, this.bluetooth,this.category, this.engineType,
     this.transmissionType, this.costPerDay, this.vin,
     this.startDate, this.endDate, this.returnDate, this.price, this.changedCar
 )
