@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import it.polito.wa2.analyticsreportingservice.dto.toEntity
+import it.polito.wa2.analyticsreportingservice.repositories.AnalyticsReportingSpecifications
 import java.time.LocalDate
 
 
@@ -89,4 +90,68 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         logger.info("Updated reservation event with return date for reservation ID: $reservationId")
     }
 
+    override fun getReservationsWithFilters(
+        airConditioning: Boolean?,
+        usb: Boolean?,
+        radio: Boolean?,
+        bluetooth: Boolean?,
+        startDate: LocalDate?,
+        endDate: LocalDate?
+    ): List<AnalyticsReportingDTO> {
+        logger.info("Fetching reservations with filters")
+
+        val spec = AnalyticsReportingSpecifications.withFilters(
+            airConditioning, usb, radio, bluetooth, startDate, endDate
+        )
+
+        return analyticsReportingRepository.findAll(spec).map { it.toDTO() }
+    }
+
+    override fun getStatistics(
+        startDate: LocalDate?,
+        endDate: LocalDate?
+    ): Map<String, Any> {
+        logger.info("Calculating statistics")
+
+        val spec = AnalyticsReportingSpecifications.withDateRange(startDate, endDate)
+        val reservations = analyticsReportingRepository.findAll(spec)
+
+        val totalReservations = reservations.size
+
+        if (totalReservations == 0) {
+            return mapOf(
+                "totalReservations" to 0,
+                "brand" to emptyMap<String, Map<String, Any>>(),
+                "carModel" to emptyMap<String, Map<String, Any>>(),
+                "modelYear" to emptyMap<String, Map<String, Any>>(),
+                "engineType" to emptyMap<String, Map<String, Any>>(),
+                "transmissionType" to emptyMap<String, Map<String, Any>>(),
+                "category" to emptyMap<String, Map<String, Any>>(),
+                "segment" to emptyMap<String, Map<String, Any>>()
+            )
+        }
+
+        return mapOf(
+            "totalReservations" to totalReservations,
+            "brand" to calculatePercentages(reservations.groupingBy { it.brand }.eachCount(), totalReservations),
+            "carModel" to calculatePercentages(reservations.groupingBy { it.carModel }.eachCount(), totalReservations),
+            "modelYear" to calculatePercentages(reservations.groupingBy { it.modelYear }.eachCount(), totalReservations),
+            "engineType" to calculatePercentages(reservations.groupingBy { it.engineType }.eachCount(), totalReservations),
+            "transmissionType" to calculatePercentages(reservations.groupingBy { it.transmissionType }.eachCount(), totalReservations),
+            "category" to calculatePercentages(reservations.groupingBy { it.category }.eachCount(), totalReservations),
+            "segment" to calculatePercentages(reservations.groupingBy { it.segment }.eachCount(), totalReservations)
+        )
+    }
+
+    private fun <T> calculatePercentages(
+        countMap: Map<T, Int>,
+        total: Int
+    ): Map<T, Map<String, Any>> {
+        return countMap.mapValues { (_, count) ->
+            mapOf(
+                "count" to count,
+                "percentage" to String.format("%.2f", (count.toDouble() / total) * 100).toDouble()
+            )
+        }
+    }
 }

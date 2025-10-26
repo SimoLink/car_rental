@@ -13,4 +13,17 @@ interface AnalyticsReportingService {
                                transmissionType: String, costPerDay: Double,
                                vin: String)
     fun returnReservationEvent(reservationId: Long, returnDate: LocalDate)
+    fun getReservationsWithFilters(
+        airConditioning: Boolean?,
+        usb: Boolean?,
+        radio: Boolean?,
+        bluetooth: Boolean?,
+        startDate: LocalDate?,
+        endDate: LocalDate?
+    ): List<AnalyticsReportingDTO>
+
+    fun getStatistics(
+        startDate: LocalDate?,
+        endDate: LocalDate?
+    ): Map<String, Any>
 }

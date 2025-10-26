@@ -34,7 +34,7 @@ class VehicleController(
     @ApiResponse(responseCode = "400", description = "Invalid sort or filter parameters")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'CUSTOMER')") // Staff, Fleet Managers, and Managers can view all vehicles
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'CUSTOMER', 'ANALYTICS_ROLE')") // Staff, Fleet Managers, and Managers can view all vehicles
     fun getVehicles(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
@@ -67,7 +67,7 @@ class VehicleController(
     @ApiResponse(responseCode = "404", description = "Vehicle not found")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("/{vehicleId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER')") // Staff, Fleet Managers, and Managers can view specific vehicles
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'ANALYTICS_ROLE')") // Staff, Fleet Managers, and Managers can view specific vehicles
     fun getVehicleById(@PathVariable vehicleId: Long): VehicleDTO? {
         return vehicleService.getVehicleById(vehicleId)
     }
