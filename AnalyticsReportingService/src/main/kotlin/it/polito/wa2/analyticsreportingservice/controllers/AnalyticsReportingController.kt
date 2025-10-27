@@ -1,6 +1,7 @@
 package it.polito.wa2.analyticsreportingservice.controllers
 
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
+import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
 import it.polito.wa2.analyticsreportingservice.services.AnalyticsReportingService
 import org.slf4j.LoggerFactory
 import org.springframework.format.annotation.DateTimeFormat
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*
 import java.time.LocalDate
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RequestMapping
+import java.time.LocalDateTime
 
 @RestController
 @RequestMapping("/api/analytics")
@@ -47,50 +49,73 @@ class AnalyticsReportingController(
      * Recupera statistiche aggregate sulle prenotazioni con percentuali per ogni categoria
      *
      * Query params:
-     * - startDate: LocalDate (formato: yyyy-MM-dd)
-     * - endDate: LocalDate (formato: yyyy-MM-dd)
+     * - startDate: LocalDateTime (formato: yyyy-MM-dd HH:mm:ss)
+     * - endDate: LocalDateTime (formato: yyyy-MM-dd HH:mm:ss )
      *
      * Esempio per capirci tutti TODO DA ELIMINARE IN CONSEGNA:
      * {
-     *   "totalReservations": 100,
-     *   "brand": {
-     *     "Toyota": {"count": 70, "percentage": 70.0},
-     *     "Peugeot": {"count": 30, "percentage": 30.0}
-     *   },
-     *   "carModel": {
-     *     "Corolla": {"count": 50, "percentage": 50.0},
-     *     "Yaris": {"count": 20, "percentage": 20.0}
-     *   },
-     *   "modelYear": {
-     *     "2023": {"count": 40, "percentage": 40.0},
-     *     "2024": {"count": 60, "percentage": 60.0}
-     *   },
-     *   "engineType": {
-     *     "Electric": {"count": 30, "percentage": 30.0},
-     *     "Hybrid": {"count": 50, "percentage": 50.0},
-     *     "Gasoline": {"count": 20, "percentage": 20.0}
-     *   },
-     *   "transmissionType": {
-     *     "Automatic": {"count": 80, "percentage": 80.0},
-     *     "Manual": {"count": 20, "percentage": 20.0}
-     *   },
-     *   "category": {
-     *     "Economy": {"count": 60, "percentage": 60.0},
-     *     "Luxury": {"count": 40, "percentage": 40.0}
-     *   },
-     *   "segment": {
-     *     "A": {"count": 20, "percentage": 20.0},
-     *     "B": {"count": 50, "percentage": 50.0},
-     *     "C": {"count": 30, "percentage": 30.0}
-     *   }
+     *   carModel = [
+     *     StatisticsDTO(carModel=Clio, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Golf, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Model 3, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Panda, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=X1, percentual=0.2, totalCount=1)
+     *   ],
+     *   brand = [
+     *     StatisticsDTO(carModel=BMW, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Fiat, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Renault, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Tesla, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Volkswagen, percentual=0.2, totalCount=1)
+     *   ],
+     *   modelYear = [
+     *     StatisticsDTO(carModel=2019, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=2020, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=2021, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=2022, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=2023, percentual=0.2, totalCount=1)
+     *   ],
+     *   engineType = [
+     *     StatisticsDTO(carModel=Diesel, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Electric, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Hybrid, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Petrol, percentual=0.4, totalCount=2)
+     *   ],
+     *   transmissionType = [
+     *     StatisticsDTO(carModel=Automatic, percentual=0.6, totalCount=3),
+     *     StatisticsDTO(carModel=Manual, percentual=0.4, totalCount=2)
+     *   ],
+     *   category = [
+     *     StatisticsDTO(carModel=Citycar, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=Compact, percentual=0.4, totalCount=2),
+     *     StatisticsDTO(carModel=Electric, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=SUV, percentual=0.2, totalCount=1)
+     *   ],
+     *   segment = [
+     *     StatisticsDTO(carModel=A, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=B, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=C, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=D, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=SUV, percentual=0.2, totalCount=1)
+     *   ],
+     *   status = [
+     *     StatisticsDTO(carModel=BOOKED, percentual=0.2, totalCount=1),
+     *     StatisticsDTO(carModel=USED, percentual=0.8, totalCount=4)
+     *   ],
+     *   changedCar = [
+     *     StatisticsDTO(carModel=updated, percentual=5.0, totalCount=3)
+     *   ],
+     *   returnDate = [
+     *     StatisticsDTO(carModel=returnedDate, percentual=4.0, totalCount=2)
+     *   ]
      * }
      */
     @GetMapping("/statistics")
-    @PreAuthorize("hasRole('ANALYTICS_ROLE')")
+    @PreAuthorize("hasRole('MANAGER')")
     fun getStatistics(
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) startDate: LocalDate?,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) endDate: LocalDate?
-    ): ResponseEntity<Map<String, Any>> {
+        @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) startDate: LocalDateTime,
+        @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) endDate: LocalDateTime
+    ): ResponseEntity<Map<String, List<StatisticsDTO>>> {
         logger.info("Getting statistics with filters: startDate=$startDate, endDate=$endDate")
 
         val statistics = analyticsReportingService.getStatistics(

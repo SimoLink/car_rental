@@ -197,6 +197,10 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
     }
 
     override fun getStatistics(startDate: LocalDateTime, endDate: LocalDateTime): Map<String, List<StatisticsDTO>> {
+        if(startDate.isAfter(endDate)){
+            throw IllegalArgumentException("Start date must be before end date")
+        }
+
         logger.info("Fetching all statistics")
 
         val map= mutableMapOf<String, List<StatisticsDTO>>()

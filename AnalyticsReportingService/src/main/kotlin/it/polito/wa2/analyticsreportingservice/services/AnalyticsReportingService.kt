@@ -24,10 +24,10 @@ interface AnalyticsReportingService {
         endDate: LocalDate?
     ): List<AnalyticsReportingDTO>
 
-    fun getStatistics(
-        startDate: LocalDate?,
-        endDate: LocalDate?
-    ): Map<String, Any>
+//    fun getStatistics(
+//        startDate: LocalDate?,
+//        endDate: LocalDate?
+//    ): Map<String, Any>
     
     fun getCarModelStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
     fun getBrandStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
