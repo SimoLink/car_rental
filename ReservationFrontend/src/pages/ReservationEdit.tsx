@@ -17,6 +17,7 @@ const ReservationEdit: React.FC = () => {
     const [showVehicleModal, setShowVehicleModal] = useState(false);
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
     const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
+    const [selectedUserName, setSelectedUserName] = useState<string>('');
     const [vehicleSearch, setVehicleSearch] = useState('');
     const damageOptions = [
         { label: "Scratches", value: 5 },
@@ -57,6 +58,7 @@ const ReservationEdit: React.FC = () => {
                 }
                 const data: Reservation = await response.json();
                 setReservation(data);
+
                 if (data.vehicleId) {
                     try {
                         const allVehicles = await API.getAllVehicles(0, 1000, null, '', '', '', '');
@@ -74,6 +76,21 @@ const ReservationEdit: React.FC = () => {
                         setSelectedVehicleModel(`Vehicle ID: ${data.vehicleId}`);
                     }
                 }
+
+                if (data.userId) {
+                    try {
+                        const user = await API.getUser(data.userId);
+                        if (user) {
+                            setSelectedUserName(user.name);
+                        } else {
+                            setSelectedUserName(data.userId);
+                        }
+                    } catch (e) {
+                        console.error("Could not fetch user details", e);
+                        setSelectedUserName(data.userId);
+                    }
+                }
+
                 setLoading(false);
             } catch (error: unknown) {
                 if (error instanceof Error) {
@@ -138,14 +155,7 @@ const ReservationEdit: React.FC = () => {
         setReservation((prev) => {
             if (!prev) return null;
 
-            const newState = { ...prev, [field]: value };
-
-            if (field === 'startDate' || field === 'endDate') {
-                newState.vehicleId = 0;
-                setSelectedVehicleModel('');
-            }
-
-            return newState;
+            return { ...prev, [field]: value };
         });
     };
 
@@ -197,24 +207,6 @@ const ReservationEdit: React.FC = () => {
                 <Row>
                     <Col md={4}>
                         <Form.Group className="mb-3">
-                            <Form.Label>Start Date</Form.Label>
-                            <Form.Control
-                                type="datetime-local"
-                                value={reservation.startDate.slice(0, 16)}
-                                onChange={(e) => handleChange("startDate", e.target.value)}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>End Date</Form.Label>
-                            <Form.Control
-                                type="datetime-local"
-                                value={reservation.endDate.slice(0, 16)}
-                                onChange={(e) => handleChange("endDate", e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                    <Col md={4}>
-                        <Form.Group className="mb-3">
                             <Form.Label>Vehicle</Form.Label>
                             <div className="input-group">
                                 <Form.Control
@@ -231,14 +223,17 @@ const ReservationEdit: React.FC = () => {
                                 </Button>
                             </div>
                         </Form.Group>
+
                         <Form.Group className="mb-3">
-                            <Form.Label>User ID</Form.Label>
+                            <Form.Label>User</Form.Label>
                             <Form.Control
-                                type="number"
-                                value={reservation.userId}
-                                onChange={(e) => handleChange("userId", parseInt(e.target.value))}
+                                type="text"
+                                value={selectedUserName || reservation.userId}
+                                placeholder="Loading user..."
+                                readOnly
                             />
                         </Form.Group>
+
                         <Form.Group className="mb-3">
                             <Form.Label>Status</Form.Label>
                             <Form.Select
@@ -269,11 +264,9 @@ const ReservationEdit: React.FC = () => {
                                             }}
                                         />
                                     ))}
-                                </div>
+                                    D</div>
                             </Form.Group>
                         )}
-
-
                     </Col>
                 </Row>
             </Form>

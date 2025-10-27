@@ -19,25 +19,21 @@ const ReservationList: React.FC = () => {
 
     const [searchId, setSearchId] = useState('');
     const [isSearching, setIsSearching] = useState(false);
-    // --- STATO PER I FILTRI ---
     const [vehicleId, setVehicleId] = useState<number | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [showFilter, setShowFilter] = useState(false);
 
-    // --- NUOVO STATO PER IL MODALE DI ORDINAMENTO ---
     const [showSort, setShowSort] = useState(false);
     const [keySort, setKeySort] = useState({ value: 'startDate', label: 'Start Date' });
     const [sortOrder, setSortOrder] = useState({ value: 'DESC', label: 'Descending' });
 
-    // Stato finale per l'ordinamento inviato all'API
     const [sortBy, setSortBy] = useState('startDate');
     const [sortDirection, setSortDirection] = useState('DESC');
 
     const { dbUser, isLoading: isUserLoading } = useUser();
 
-    // Stato per i modali di selezione
     const [showUserModal, setShowUserModal] = useState(false);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [selectedUser, setSelectedUser] = useState<string>('');
@@ -48,7 +44,6 @@ const ReservationList: React.FC = () => {
     const [vehicleSearch, setVehicleSearch] = useState('');
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
 
-    // --- RUOLI E PERMESSI ---
     const userRole = dbUser?.role;
     const canDelete = userRole === "STAFF" || userRole === "MANAGER" || userRole === "CUSTOMER";
     const canCreate = userRole === "STAFF" || userRole === "CUSTOMER";
@@ -70,10 +65,8 @@ const ReservationList: React.FC = () => {
         try {
             const reservation = await API.getReservationById(reservationId);
             if (reservation) {
-                // Successo: naviga alla pagina di dettaglio
                 navigate(`/ui/reservations/${reservationId}`);
             } else {
-                // L'API ha risposto correttamente ma non ha trovato nulla (404)
                 toast.info(`Reservation with ID ${reservationId} not found.`);
             }
         } catch (error: any) {
@@ -144,7 +137,6 @@ const ReservationList: React.FC = () => {
         void fetchReservations();
     }, [currentPage, userId, vehicleId, isUserLoading, sortBy, sortDirection, startDate, endDate]);
 
-    // --- NUOVE FUNZIONI PER GESTIRE IL MODALE DI ORDINAMENTO ---
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) setKeySort(selectedOption);
     };
@@ -223,14 +215,12 @@ const ReservationList: React.FC = () => {
                 </div>
             )}
 
-            {/* PULSANTI FILTRI E ORDINAMENTO */}
             <div className="filter-container">
                 {isManagerOrStaff && (<Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>)}
                 <Button className='filter-button' onClick={() => setShowSort(true)}>Sort</Button>
             </div>
 
             <ListGroup className="document-list-item">
-                {/* INTESTAZIONI TABELLA (ORA STATICHE) */}
                 <ListGroup.Item className="document-list-item-header">
                     <Row>
                         <Col md={1}>ID</Col>
@@ -272,7 +262,6 @@ const ReservationList: React.FC = () => {
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        {/* --- IMPROVEMENT: Aggiunti i controlli per utente e veicolo --- */}
                         <Form.Group className="mb-3">
                             <Form.Label>User</Form.Label>
                             <div className="d-flex">
@@ -343,7 +332,6 @@ const ReservationList: React.FC = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* NUOVO MODALE PER L'ORDINAMENTO */}
             <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort Reservations</Modal.Title>

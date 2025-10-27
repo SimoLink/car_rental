@@ -6,7 +6,13 @@ import { PiNotePencilThin } from "react-icons/pi";
 import { HiArrowUturnLeft } from "react-icons/hi2";
 import { LiaCheckCircle } from "react-icons/lia";
 import API from "../service/API.ts";
-import { MaintenanceRecord, CreateMaintenancePayload, VehicleInt } from '../utils/interfaces';
+import {
+    MaintenanceRecord,
+    CreateMaintenancePayload,
+    VehicleInt,
+    VehicleStatus,
+    vehicleStatusOptions
+} from '../utils/interfaces';
 import {toast} from "react-toastify";
 import {useUser} from "./UserContext.tsx";
 
@@ -25,6 +31,9 @@ function Maintenance(props: { mode: string; }){
     const [allVehicles, setAllVehicles] = useState<VehicleInt[]>([]);
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState<string>('');
     const [vehicleSearch, setVehicleSearch] = useState('');
+
+    const [vehicleStatus, setVehicleStatus] = useState<VehicleStatus | undefined>(undefined);
+    const [originalVehicleStatus, setOriginalVehicleStatus] = useState<VehicleStatus | undefined>(undefined);
 
     const [defectDescription, setDefectDescription] = useState<string | undefined>(undefined);
     const [maintenanceDescription, setMaintenanceDescription] = useState<string | undefined>(undefined);
@@ -49,12 +58,30 @@ function Maintenance(props: { mode: string; }){
                     const vehicle = await API.getVehicle(maintenance.vehicleId);
                     if (vehicle) {
                         setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                        setVehicleStatus(vehicle.status);
+                        setOriginalVehicleStatus(vehicle.status);
                     }
 
                     setDefectDescription(maintenance.defectDescription);
                     setMaintenanceDescription(maintenance.maintenanceDescription);
                     setServiceDate(maintenance.serviceDate.substring(0, 10));
                     setEndServiceDate(maintenance.endServiceDate ? maintenance.endServiceDate.substring(0, 10) : undefined);
+
+                } else if (props.mode === 'add') {
+                    const preselectedVehicleId = location.state?.vehicleId;
+                    const preselectedVehicleIdentifier = location.state?.vehicleIdentifier;
+
+                    if (preselectedVehicleId) {
+                        setVehicleId(preselectedVehicleId);
+                        const vehicle = await API.getVehicle(parseInt(preselectedVehicleId));
+                        if (vehicle) {
+                            setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                            setVehicleStatus(vehicle.status);
+                            setOriginalVehicleStatus(vehicle.status);
+                        } else {
+                            setSelectedVehicleIdentifier(preselectedVehicleIdentifier || `ID: ${preselectedVehicleId}`);
+                        }
+                    }
                 }
             } catch (error: unknown) {
                 console.error(error);
@@ -70,17 +97,7 @@ function Maintenance(props: { mode: string; }){
             }
         };
 
-        if (props.mode === 'add') {
-            const preselectedVehicleId = location.state?.vehicleId;
-            const preselectedVehicleIdentifier = location.state?.vehicleIdentifier;
-
-            if (preselectedVehicleId) {
-                setVehicleId(preselectedVehicleId);
-                setSelectedVehicleIdentifier(preselectedVehicleIdentifier || `ID: ${preselectedVehicleId}`);
-            }
-        } else {
-            void loadData();
-        }
+        void loadData();
     }, [maintenanceId, props.mode, location.state]);
 
     const openVehicleModal = async () => {
@@ -125,9 +142,17 @@ function Maintenance(props: { mode: string; }){
             endServiceDate: endServiceDate ? `${endServiceDate}T00:00:00` : undefined
         };
 
+        const newStatus = vehicleStatus;
+
         if (props.mode === 'add') {
             try {
                 await API.addMaintenance(payload);
+
+
+                if (newStatus && newStatus !== originalVehicleStatus) {
+                    await API.changeVehicleStatus(parseInt(vehicleId), newStatus);
+                }
+
                 setEdit(false);
                 toast.success("Maintenance record created successfully!");
                 navigate(`/ui/maintenance`);
@@ -142,7 +167,13 @@ function Maintenance(props: { mode: string; }){
         } else {
             try {
                 await API.updateMaintenance(parseInt(maintenanceId!), payload);
+
+                if (newStatus && newStatus !== originalVehicleStatus) {
+                    await API.changeVehicleStatus(parseInt(vehicleId), newStatus);
+                }
+
                 setEdit(false);
+                setOriginalVehicleStatus(newStatus);
                 toast.success("Maintenance record updated successfully!");
             } catch (error: unknown) {
                 console.error(error);
@@ -154,6 +185,10 @@ function Maintenance(props: { mode: string; }){
             }
         }
     }
+
+    const handleStatusSelectChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+        setVehicleStatus(event.target.value as VehicleStatus);
+    };
 
     const handleBack = () => navigate(-1);
 
@@ -191,37 +226,61 @@ function Maintenance(props: { mode: string; }){
                                 </div>
                             </Form.Group>
 
+                            {vehicleId && (
+                                <Form.Group className="mb-3" controlId="formVehicleStatus">
+                                    <Form.Label>Vehicle Status</Form.Label>
+                                    <Form.Select
+                                        value={vehicleStatus || ''}
+                                        onChange={handleStatusSelectChange}
+                                        disabled={!edit || !canEdit}
+                                        aria-label="Select Vehicle Status"
+                                    >
+                                        <option value="" disabled>
+                                            {!vehicleStatus ? "Loading..." : "Select status..."}
+                                        </option>
+                                        {vehicleStatusOptions.map(option => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            )}
+
                             <Form.Group className="mb-3" controlId="formServiceDate">
                                 <Form.Label>Service Date</Form.Label>
                                 <Form.Control type="date" placeholder="Service Date" readOnly={!edit}
                                               value={serviceDate} onChange={(event) => setServiceDate(event.target.value)} required/>
                             </Form.Group>
-                        <Form.Group className="mb-3" controlId="formMaintenanceDescription">
-                            <Form.Label>Maintenance Description</Form.Label>
-                            <Form.Control type="text" placeholder="Maintenance Description" readOnly={!edit}
-                                          value={maintenanceDescription || ''} onChange={(event) => setMaintenanceDescription(event.target.value)}/>
-                        </Form.Group>
-                    </Col>
-                    <Col md={4}>
-                        <Form.Group className="mb-3" controlId="formDefectDescription">
-                            <Form.Label>Defect Description</Form.Label>
-                            <Form.Control type="text" placeholder="Defect Description" readOnly={!edit}
-                                          value={defectDescription || ''} onChange={(event) => setDefectDescription(event.target.value)}/>
-                        </Form.Group>
-                        <Form.Group className="mb-3" controlId="formEndServiceDate">
-                            <Form.Label>Next Service Date</Form.Label>
-                            <Form.Control
-                                type="date"
-                                placeholder="Next Service Date"
-                                readOnly={!edit}
-                                value={endServiceDate || ''}
-                                onChange={(event) => setEndServiceDate(event.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>}
-        </div>
+                        </Col>
+
+                        <Col md={4}>
+                            <Form.Group className="mb-3" controlId="formDefectDescription">
+                                <Form.Label>Defect Description</Form.Label>
+                                <Form.Control type="text" placeholder="Defect Description" readOnly={!edit}
+                                              value={defectDescription || ''} onChange={(event) => setDefectDescription(event.target.value)}/>
+                            </Form.Group>
+
+                            <Form.Group className="mb-3" controlId="formEndServiceDate">
+                                <Form.Label>End Service Date</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    placeholder="End Service Date"
+                                    readOnly={!edit}
+                                    value={endServiceDate || ''}
+                                    onChange={(event) => setEndServiceDate(event.target.value)}
+                                />
+                            </Form.Group>
+
+                            <Form.Group className="mb-3" controlId="formMaintenanceDescription">
+                                <Form.Label>Maintenance Description</Form.Label>
+                                <Form.Control type="text" placeholder="Maintenance Description" readOnly={!edit}
+                                              value={maintenanceDescription || ''} onChange={(event) => setMaintenanceDescription(event.target.value)}/>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                </Form>}
+            </div>
             <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
                 <Modal.Header closeButton>
                     <Modal.Title>Select a Vehicle</Modal.Title>
@@ -265,6 +324,8 @@ function Maintenance(props: { mode: string; }){
                                             onClick={() => {
                                                 setVehicleId(vehicle.vehicleId.toString());
                                                 setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                                                setVehicleStatus(vehicle.status);
+                                                setOriginalVehicleStatus(vehicle.status);
                                                 setShowVehicleModal(false);
                                             }}
                                         >
