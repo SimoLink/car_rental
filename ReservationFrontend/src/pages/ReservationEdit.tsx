@@ -14,22 +14,12 @@ const ReservationEdit: React.FC = () => {
     const navigate = useNavigate();
     const [reservation, setReservation] = useState<Reservation | null>(null);
     const [loading, setLoading] = useState(true);
-    const [selectedDamages, setSelectedDamages] = useState<number[]>([]);
     const [showVehicleModal, setShowVehicleModal] = useState(false);
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
     const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
     const [selectedUserName, setSelectedUserName] = useState<string>('');
     const [vehicleSearch, setVehicleSearch] = useState('');
-    const damageOptions = [
-        { label: "Scratches", value: 5 },
-        { label: "Dent", value: 10 },
-        { label: "Returned dirty", value: 3 },
-        { label: "Failure to refuel", value: 7 },
-        { label: "Delay in return", value: 4 },
-        { label: "Broken window", value: 15 },
-        { label: "Damaged tires", value: 12 },
-        { label: "Damaged interior", value: 8 },
-    ];
+
     function getCookie(name: string): string {
         const value = `; ${document.cookie}`;
         const parts = value.split(`; ${name}=`);
@@ -163,14 +153,9 @@ const ReservationEdit: React.FC = () => {
     const handleSave = async () => {
         if (!reservation) return;
         try {
-            if (reservation.status === "COMPLETED") {
-                const returnDate = new Date().toISOString();
-                await API.returnReservation(reservation.reservationId, selectedDamages, returnDate);
-                toast.success('Reservation completed successfully!');
-            } else {
-                await API.updateReservation(reservation.reservationId, reservation);
-                toast.success('Reservation updated successfully!');
-            }
+            await API.updateReservation(reservation.reservationId, reservation);
+            toast.success('Reservation updated successfully!');
+
             navigate(`/ui/reservations/${reservation.reservationId}`);
         } catch (error: unknown) {
             if (error instanceof Error) {
@@ -253,28 +238,6 @@ const ReservationEdit: React.FC = () => {
                             </Form.Select>
                         </Form.Group>
 
-                        {reservation.status === 'COMPLETED' && (
-                            <Form.Group className="mb-3">
-                                <Form.Label>Detected Damages</Form.Label>
-                                <div>
-                                    {damageOptions.map((damage) => (
-                                        <Form.Check
-                                            key={damage.label}
-                                            type="checkbox"
-                                            label={`${damage.label} (-${damage.value})`}
-                                            checked={selectedDamages.includes(damage.value)}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setSelectedDamages((prev) => [...prev, damage.value]);
-                                                } else {
-                                                    setSelectedDamages((prev) => prev.filter((v) => v !== damage.value));
-                                                }
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            </Form.Group>
-                        )}
                     </Col>
                 </Row>
             </Form>
@@ -347,3 +310,4 @@ const ReservationEdit: React.FC = () => {
 };
 
 export default ReservationEdit;
+

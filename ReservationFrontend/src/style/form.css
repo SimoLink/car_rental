@@ -4,11 +4,12 @@
     padding-bottom: 180px;
 }
 
+/* Contenitore del Form, stile "card" come la lista */
 .form-container {
     background-color: white;
     max-width: 1138px;
     padding: 40px 74px 100px;
-    margin: 2rem auto;
+    margin: 2rem auto; /* Centrato */
     position: relative;
     display: flex;
     flex-direction: column;
@@ -35,6 +36,7 @@
     vertical-align: super;
 }
 
+/* Input e Select */
 .form-control, .form-select {
     font-size: 16px;
     color: black;
@@ -71,9 +73,9 @@
 
 
 textarea.form-control {
-    height: auto; /* Altezza automatica per 'rows' */
+    height: auto;
     font-size: 16px;
-    resize: vertical; /* Permetti resize verticale */
+    resize: vertical;
 }
 
 /* Bottone del Form (stile primario) */
@@ -111,8 +113,8 @@ textarea.form-control {
     font-size: 16px;
     color: black;
     width: 100%;
-    min-height: 51px; /* Usiamo min-height per multi-select */
-    padding-left: 12px; /* Allineato con padding input */
+    min-height: 51px;
+    padding-left: 12px;
     background-color: #f8f9fa;
     border: 1px solid #ced4da;
     border-radius: 0.5rem;
@@ -179,8 +181,8 @@ textarea.form-control {
     font-weight: 600;
     transition: all 0.2s ease;
     padding: 0.5rem 1rem;
-    border-top-right-radius: 0.8rem !important;    /* Override bootstrap */
-    border-bottom-right-radius: 0.8rem !important; /* Override bootstrap */
+    border-top-right-radius: 0.8rem !important;
+    border-bottom-right-radius: 0.8rem !important;
     border-top-left-radius: 0 !important;
     border-bottom-left-radius: 0 !important;
     height: 48px; /* Altezza standard */
@@ -192,6 +194,10 @@ textarea.form-control {
 }
 
 /* Stili per Form.Check (switch) */
+.form-check-input {
+    border: 1px solid #adb5bd; /* Grigio più scuro per il bordo */
+}
+
 .form-check-input:checked {
     background-color: #0d6efd;
     border-color: #0d6efd;
@@ -200,11 +206,41 @@ textarea.form-control {
     box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.2);
     border-color: #0d6efd;
 }
+
+/* 1. TESTO CHECKBOX PIU' GRANDE */
 .form-check-label {
-    font-size: 14px;
+    font-size: 16px; /* Aumentato da 14px */
     color: #495057;
-    padding-top: 2px;
+    padding-top: 0; /* Allineamento verticale */
 }
+
+/* FIX LAYOUT CHECKBOX DANNI */
+.damage-options-container {
+    display: flex;
+    flex-direction: column;
+    /* 2. CENTRATURA E SPAZIATURA */
+    align-items: flex-start; /* Allinea a sinistra ma nel contesto flex */
+    padding-left: 2rem; /* Aggiunge un po' di indentazione */
+    padding-top: 0.5rem; /* Spazio dall'etichetta "Report Damages" */
+    gap: 0.75rem; /* Aumenta lo spazio verticale tra gli item */
+}
+
+.damage-options-container .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem; /* Spazio tra box e label aumentato */
+    padding-left: 0; /* Resetta il padding di Bootstrap */
+}
+
+.damage-options-container .form-check .form-check-input {
+    position: static; /* Rimuove pos. assoluto */
+    margin-left: 0; /* Resetta il margine */
+    float: none; /* Rimuove il float (vecchio bootstrap) */
+    /* Aumenta la dimensione del box per matchare il testo */
+    height: 1.2em;
+    width: 1.2em;
+}
+
 
 /* Stili coerenti per altri colori di bottoni */
 .btn-success {
@@ -218,7 +254,6 @@ textarea.form-control {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(25, 135, 84, 0.4);
 }
-
 .btn-info {
     border-radius: 0.8rem;
     font-weight: 600;
@@ -230,7 +265,6 @@ textarea.form-control {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(13, 202, 240, 0.4);
 }
-
 .btn-warning {
     border-radius: 0.8rem;
     font-weight: 600;
@@ -245,14 +279,14 @@ textarea.form-control {
     color: #000;
 }
 
-/* Struttura Titolo del Form */
+/* --- NUOVO BLOCCO STILI TITOLO --- */
 .form-container-title {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 30px;
-    margin-bottom: 2.5rem; /* Più spazio sotto il titolo */
-    border-bottom: 1px solid #e9ecef; /* Separatore */
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid #e9ecef;
     padding-bottom: 1.5rem;
 }
 .form-title-left {
@@ -270,22 +304,20 @@ textarea.form-control {
     display: flex;
     gap: 20px;
 }
-
-/* Stili per le Icone del Titolo */
 .back-button, .edit-button, .save-button-icon {
-    font-size: 32px; /* Dimensione icona */
-    color: #6c757d;  /* Colore grigio */
+    font-size: 32px;
+    color: #6c757d;
     cursor: pointer;
     transition: all 0.2s ease;
-    padding: 5px; /* Aumenta area cliccabile */
+    padding: 5px;
     border-radius: 50%;
 }
 .back-button:hover, .edit-button:hover {
-    color: #0d6efd; /* Colore blu all'hover */
-    background-color: #f0f6ff; /* Sfondo leggero all'hover */
+    color: #0d6efd;
+    background-color: #f0f6ff;
 }
 .save-button-icon:hover {
-    color: #198754; /* Verde per Salva */
+    color: #198754;
     background-color: #f0fff8;
 }
 .save-button-icon[style*="opacity: 0.5"] {
@@ -293,7 +325,6 @@ textarea.form-control {
     cursor: not-allowed;
     background-color: transparent;
 }
-
 .delete-button-icon {
     font-size: 32px;
     color: #6c757d;
@@ -306,3 +337,4 @@ textarea.form-control {
     color: #dc3545;
     background-color: #fff0f1;
 }
+
