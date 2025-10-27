@@ -20,7 +20,6 @@ const MaintenanceList: React.FC = () => {
     const [toInput, setToInput] = useState<string>('');
     const [vehicleIdInput, setVehicleIdInput] = useState<string>('');
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
-    const [, setVehicleIdFilter] = useState<string>('');
 
     const [filter, setFilter] = useState({
         from: '',
@@ -56,14 +55,11 @@ const MaintenanceList: React.FC = () => {
 
         if (preselectedVehicleId) {
             setFilter(prevFilter => ({ ...prevFilter, vehicleId: preselectedVehicleId }));
-
-            setVehicleIdFilter(preselectedVehicleId);
+            setVehicleIdInput(preselectedVehicleId);
             setSelectedVehicleIdentifier(preselectedVehicleIdentifier || `ID: ${preselectedVehicleId}`);
-
-
-            navigate(location.pathname, { replace: true });
+            navigate(location.pathname, { replace: true, state: {} });
         }
-    }, []);
+    }, [location.state, location.pathname, navigate]);
 
     useEffect(() => {
         setLoading(true);
@@ -71,10 +67,7 @@ const MaintenanceList: React.FC = () => {
             setTotalPages(2);
             try {
                 const vehicleIdNum = filter.vehicleId ? parseInt(filter.vehicleId, 10) : null;
-
-
                 const fromDateTime = filter.from ? `${filter.from}T00:00:00` : '';
-
                 const toDateTime = filter.to ? `${filter.to}T23:59:59` : '';
 
                 const data: MaintenanceRecord[] | undefined = await API.getAllMaintenance(
@@ -121,11 +114,13 @@ const MaintenanceList: React.FC = () => {
     const handleClose = () => setShow(false);
 
     const applyFilters = () => {
+        setCurrentPage(1);
         setFilter({ from: fromInput, to: toInput, vehicleId: vehicleIdInput });
         setShow(false);
     };
 
     const clearFilter = () => {
+        setCurrentPage(1);
         setFromInput('');
         setToInput('');
         setVehicleIdInput('');
@@ -143,6 +138,7 @@ const MaintenanceList: React.FC = () => {
     };
 
     const applySort = () => {
+        setCurrentPage(1);
         setSort({
             sortBy: sortByOption?.value || '',
             sortDirection: sortDirectionOption?.value.toUpperCase() || '',
@@ -151,6 +147,7 @@ const MaintenanceList: React.FC = () => {
     }
 
     const clearSort = () => {
+        setCurrentPage(1);
         setShowSort(false);
         setSortByOption(null);
         setSortDirectionOption(null);
@@ -175,7 +172,7 @@ const MaintenanceList: React.FC = () => {
 
     if (isLoading) {
         return (
-            <div className="layout-container">
+            <div className="layout-container text-center">
                 <h1>Maintenances</h1>
                 <p>Loading user permissions...</p>
             </div>
@@ -216,14 +213,14 @@ const MaintenanceList: React.FC = () => {
                     <tbody>
                     {loading && (
                         <tr>
-                            <td colSpan={6} className="text-center">
+                            <td colSpan={4} className="text-center">
                                 Loading maintenances list...
                             </td>
                         </tr>
                     )}
                     {!loading && maintenances.length === 0 && (
                         <tr>
-                            <td colSpan={6} className="text-center document-list-empty">
+                            <td colSpan={4} className="text-center document-list-empty">
                                 No maintenances available.
                             </td>
                         </tr>
@@ -261,18 +258,18 @@ const MaintenanceList: React.FC = () => {
                             </div>
                         </Form.Group>
                         <Form.Group className="mb-3">
-                            <Form.Label>From</Form.Label>
+                            <Form.Label>From Date</Form.Label>
                             <Form.Control type="date" value={fromInput} onChange={(event) => setFromInput(event.target.value)}/>
                         </Form.Group>
                         <Form.Group className="mb-3">
-                            <Form.Label>To</Form.Label>
+                            <Form.Label>To Date</Form.Label>
                             <Form.Control type="date" value={toInput} onChange={(event) => setToInput(event.target.value)}/>
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>Clear</Button>
-                    <Button onClick={applyFilters} variant="outline-warning">Apply</Button>
+                    <Button variant="secondary" onClick={clearFilter}>Clear</Button>
+                    <Button variant="primary" onClick={applyFilters}>Apply</Button>
                 </Modal.Footer>
             </Modal>
 
@@ -288,12 +285,12 @@ const MaintenanceList: React.FC = () => {
                                 classNamePrefix="custom-select"
                                 options={[
                                     { value: 'serviceDate', label: 'Service Date' },
-                                    { value: 'nextServiceDate', label: 'Next Service Date' },
-                                    { value: 'defectDescription', label: 'Defect Description' },
-                                    { value: 'maintenanceDescription', label: 'Maintenance Description' },
+                                    { value: 'endServiceDate', label: 'End Service Date' },
                                 ]}
                                 value={sortByOption}
                                 onChange={handleSortByChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
 
@@ -307,17 +304,15 @@ const MaintenanceList: React.FC = () => {
                                 ]}
                                 value={sortDirectionOption}
                                 onChange={handleSortDirectionChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
-                        Clear
-                    </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearSort}>Clear</Button>
+                    <Button variant="primary" onClick={applySort}>Apply</Button>
                 </Modal.Footer>
             </Modal>
 

@@ -3,7 +3,7 @@ import {Button, Modal, Form, Table} from 'react-bootstrap';
 import { PiTrash } from 'react-icons/pi';
 import { useNavigate } from 'react-router-dom';
 import '../style/list.css';
-import '../style/form.css'
+import '../style/form.css';
 import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
 import {CarModel, VehicleInt, vehicleStatusOptions} from "../utils/interfaces.ts";
@@ -301,10 +301,10 @@ const VehicleList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
+                    <Button variant="secondary" onClick={clearFilter}>
                         Clear
                     </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
+                    <Button onClick={applyFilters} variant="primary">
                         Apply
                     </Button>
                 </Modal.Footer>
@@ -343,10 +343,10 @@ const VehicleList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
+                    <Button variant="secondary" onClick={clearSort}>
                         Clear
                     </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
+                    <Button variant="primary" onClick={applySort}>
                         Apply
                     </Button>
                 </Modal.Footer>

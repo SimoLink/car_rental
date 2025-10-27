@@ -111,12 +111,18 @@ const ReservationList: React.FC = () => {
             try {
                 const formattedStartDate = startDate ? `${startDate}T00:00:00` : null;
                 const formattedEndDate = endDate ? `${endDate}T23:59:59` : null;
+                const effectiveUserId = isManagerOrStaff ? userId : dbUser?.id;
 
                 const data = await API.getAllReservations(
-                    currentPage - 1, 10, sortBy, sortDirection, userId, vehicleId, formattedStartDate, formattedEndDate
+                    currentPage - 1, 10, sortBy, sortDirection, effectiveUserId, vehicleId, formattedStartDate, formattedEndDate
                 );
-                if (!data) return;
+                if (!data) {
+                    setReservations([]);
+                    setTotalPages(1);
+                    return;
+                }
                 setReservations(data);
+
                 setTotalPages(2);
             } catch (error: unknown) {
                 if (error instanceof Error) {
@@ -129,13 +135,16 @@ const ReservationList: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+                setReservations([]);
+                setTotalPages(1);
             } finally {
                 setLoading(false);
             }
         };
 
         void fetchReservations();
-    }, [currentPage, userId, vehicleId, isUserLoading, sortBy, sortDirection, startDate, endDate]);
+    }, [currentPage, userId, vehicleId, isUserLoading, sortBy, sortDirection, startDate, endDate, isManagerOrStaff, dbUser?.id]);
+
 
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) setKeySort(selectedOption);
@@ -149,6 +158,7 @@ const ReservationList: React.FC = () => {
         setSortBy(keySort.value);
         setSortDirection(sortOrder.value);
         setShowSort(false);
+        setCurrentPage(1);
     };
 
     const clearSort = () => {
@@ -157,27 +167,30 @@ const ReservationList: React.FC = () => {
         setSortBy('startDate');
         setSortDirection('DESC');
         setShowSort(false);
+        setCurrentPage(1);
     };
 
     const openUserModal = async () => {
         try {
             const users = await API.getAllCustomers();
-            setAllUsers(users);
+            setAllUsers(users || []);
             setShowUserModal(true);
         } catch (error: unknown) {
             if (error instanceof Error) {
-                toast.error(error.message);
+                toast.error(`Failed to load users: ${error.message}`);
             } else {
-                toast.error("Unknown error");
+                toast.error("Unknown error fetching users");
             }
         }
     };
 
-    async () => {
+    const openVehicleModal = async () => {
         try {
             const vehicles = await API.getAllVehicles(0, 100, null, '', '', 'licensePlate', 'ASC');
             if (vehicles) {
                 setAllVehicles(vehicles);
+            } else {
+                setAllVehicles([]);
             }
             setShowVehicleModal(true);
         } catch (error) {
@@ -186,8 +199,29 @@ const ReservationList: React.FC = () => {
         }
     };
 
+
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
+    };
+
+    const clearFilters = () => {
+        if (isManagerOrStaff) {
+            setUserId(null);
+            setSelectedUser('');
+        }
+        setVehicleId(null);
+        setSelectedVehicleIdentifier('');
+        setStartDate('');
+        setEndDate('');
+    };
+
+    const applyFilters = () => {
+        if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+            toast.error("Start date cannot be after end date.");
+            return;
+        }
+        setShowFilter(false);
+        setCurrentPage(1);
     };
 
     return (
@@ -206,16 +240,17 @@ const ReservationList: React.FC = () => {
                                 placeholder="Search by Reservation ID"
                                 value={searchId}
                                 onChange={(e) => setSearchId(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') handleSearchById(); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') void handleSearchById(); }}
                             />
-                            <Button variant="primary" onClick={handleSearchById} disabled={isSearching}>
+                            <Button variant="primary" onClick={() => void handleSearchById()} disabled={isSearching}>
                                 {isSearching ? 'Searching...' : 'Search'}
                             </Button>
                         </InputGroup>
                     </div>
                 )}
+                <div style={{ flexGrow: 1 }}></div>
                 <div className="filter-buttons">
-                    {isManagerOrStaff && (<Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>)}
+                    <Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>
                     <Button className='filter-button' onClick={() => setShowSort(true)}>Sort</Button>
                 </div>
             </div>
@@ -251,7 +286,7 @@ const ReservationList: React.FC = () => {
                     )}
 
                     {!loading && reservations.length > 0 && reservations.map((res) => (
-                        <tr key={res.reservationId} onClick={() => navigate(`/ui/reservations/${res.reservationId}`)} className="reservation-row">
+                        <tr key={res.reservationId} onClick={() => navigate(`/ui/reservations/${res.reservationId}`)} style={{ cursor: 'pointer' }}>
                             <td>{res.reservationId}</td>
                             <td>{new Date(res.startDate).toLocaleDateString()}</td>
                             <td>{new Date(res.endDate).toLocaleDateString()}</td>
@@ -296,51 +331,57 @@ const ReservationList: React.FC = () => {
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>User</Form.Label>
-                            <div className="d-flex">
-                                <Form.Control
-                                    type="text"
-                                    value={selectedUser}
-                                    readOnly
-                                    placeholder="Select a user"
-                                />
-                                <Button variant="primary" onClick={openUserModal}>
-                                    Select
-                                </Button>                            </div>
-                        </Form.Group>
+                        {isManagerOrStaff && (
+                            <Form.Group className="mb-3">
+                                <Form.Label>User</Form.Label>
+                                <InputGroup>
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedUser}
+                                        readOnly
+                                        placeholder="Select a user"
+                                    />
+                                    <Button variant="primary" onClick={openUserModal}>
+                                        Select
+                                    </Button>
+                                </InputGroup>
+                            </Form.Group>
+                        )}
                         <Form.Group className="mb-3">
                             <Form.Label>Vehicle</Form.Label>
-                            <div className="d-flex">
+                            <InputGroup>
                                 <Form.Control
                                     type="text"
                                     value={selectedVehicleIdentifier}
                                     readOnly
                                     placeholder="Select a vehicle"
                                 />
-                                <Button variant="primary" onClick={openUserModal}>
+                                <Button variant="primary" onClick={openVehicleModal}>
                                     Select
-                                </Button>                            </div>
+                                </Button>
+                            </InputGroup>
                         </Form.Group>
 
                         <Row>
-                            <Col>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Start Date From</Form.Label>
                                     <Form.Control
                                         type="date"
                                         value={startDate}
                                         onChange={(e) => setStartDate(e.target.value)}
+                                        max={endDate || undefined}
                                     />
                                 </Form.Group>
                             </Col>
-                            <Col>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>End Date To</Form.Label>
                                     <Form.Control
                                         type="date"
                                         value={endDate}
                                         onChange={(e) => setEndDate(e.target.value)}
+                                        min={startDate || undefined}
                                     />
                                 </Form.Group>
                             </Col>
@@ -348,19 +389,12 @@ const ReservationList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={() => {
-                        if (isManagerOrStaff) {
-                            setUserId(null);
-                            setSelectedUser('');
-                        }
-                        setVehicleId(null);
-                        setSelectedVehicleIdentifier('');
-                        setStartDate('');
-                        setEndDate('');
+                    <Button variant="secondary" onClick={() => {
+                        clearFilters();
                     }}>
                         Clear
                     </Button>
-                    <Button variant="outline-warning" onClick={() => setShowFilter(false)}>
+                    <Button variant="primary" onClick={applyFilters}>
                         Apply
                     </Button>
                 </Modal.Footer>
@@ -375,6 +409,7 @@ const ReservationList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'id', label: 'ID' },
                                     { value: 'startDate', label: 'Start Date' },
@@ -383,27 +418,31 @@ const ReservationList: React.FC = () => {
                                     { value: 'userId', label: 'User ID' },
                                     { value: 'status', label: 'Status' }
                                 ]}
-                                value={keySort}
+                                value={keySort.value ? keySort : null}
                                 onChange={handleKeySortChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'ASC', label: 'Ascending' },
                                     { value: 'DESC', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
+                                value={sortOrder.value ? sortOrder : null}
                                 onChange={handleSortOrderChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>Clear</Button>
-                    <Button variant="light" onClick={() => setShowSort(false)}>Close</Button>
-                    <Button variant="outline-warning" onClick={applySort}>Apply</Button>
+                    <Button variant="secondary" onClick={clearSort}>Clear</Button>
+                    <Button variant="primary" onClick={applySort}>Apply</Button>
                 </Modal.Footer>
             </Modal>
 
@@ -440,7 +479,7 @@ const ReservationList: React.FC = () => {
                         ).map((user) => (
                             user.id && (
                                 <tr key={user.id}>
-                                    <td>{user.id}</td>
+                                    <td title={user.id}>{user.id}</td>
                                     <td>{user.name}</td>
                                     <td>{user.email}</td>
                                     <td>{user.phoneNumber}</td>
@@ -527,3 +566,4 @@ const ReservationList: React.FC = () => {
 };
 
 export default ReservationList;
+

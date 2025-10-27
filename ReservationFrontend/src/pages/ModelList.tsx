@@ -107,18 +107,21 @@ const ModelList: React.FC = () => {
     const handleTransmissionTypeChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setTransmissionType(selectedOption);
+        } else {
+            setTransmissionType({value:'',label:''});
         }
     };
 
     const handleEngineTypeChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setEngineType(selectedOption);
+        } else {
+            setEngineType({value:'',label:''});
         }
     };
 
     const applyFilters = () => {
         setFilter({
-            ...filter,
             brand: brand,
             model: model,
             segment: segment,
@@ -133,12 +136,16 @@ const ModelList: React.FC = () => {
     const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setSortOrder(selectedOption);
+        } else {
+            setSortOrder({value: 'asc', label: 'Ascending'});
         }
     };
 
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setKeySort(selectedOption);
+        } else {
+            setKeySort({value: 'id', label: 'id'});
         }
     };
 
@@ -251,48 +258,62 @@ const ModelList: React.FC = () => {
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Brand</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={brand}
-                                onChange={(e) => setBrand(e.target.value)}                            />
-                        </Form.Group>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Brand</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={brand}
+                                        onChange={(e) => setBrand(e.target.value)}
+                                        placeholder="Enter brand"
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Model</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={model}
+                                        onChange={(e) => setModel(e.target.value)}
+                                        placeholder="Enter model"
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Segment</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={segment}
+                                        onChange={(e) => setSegment(e.target.value)}
+                                        placeholder="Enter segment"
+                                    />
+                                </Form.Group>
+                            </Col>
 
-                        <Form.Group className="mb-3">
-                            <Form.Label>Model</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={model}
-                                onChange={(e) => setModel(e.target.value)}
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Segment</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={segment}
-                                onChange={(e) => setSegment(e.target.value)}
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Engine Type</Form.Label>
-                            <Select
-                                options={engineTypeOptions}
-                                value={engineType}
-                                onChange={handleEngineTypeChange}/>
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Transmission Type</Form.Label>
-                            <Select
-                                options={transmissionTypeOptions}
-                                value={transmissionType}
-                                onChange={handleTransmissionTypeChange}/>
-                        </Form.Group>
-
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Engine Type</Form.Label>
+                                    <Select
+                                        classNamePrefix="custom-select"
+                                        options={engineTypeOptions}
+                                        value={engineType.value ? engineType : null}
+                                        onChange={handleEngineTypeChange}
+                                        placeholder="Select engine type"
+                                        isClearable
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Transmission Type</Form.Label>
+                                    <Select
+                                        classNamePrefix="custom-select"
+                                        options={transmissionTypeOptions}
+                                        value={transmissionType.value ? transmissionType : null}
+                                        onChange={handleTransmissionTypeChange}
+                                        placeholder="Select transmission"
+                                        isClearable
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
@@ -300,7 +321,8 @@ const ModelList: React.FC = () => {
                                     <Form.Control
                                         type="number"
                                         value={minCostPerDay || ''}
-                                        onChange={(e) => setMinCostPerDay(Number(e.target.value))}
+                                        onChange={(e) => setMinCostPerDay(e.target.value ? Number(e.target.value) : null)}
+                                        placeholder="Min €"
                                     />
                                 </Form.Group>
                             </Col>
@@ -310,7 +332,8 @@ const ModelList: React.FC = () => {
                                     <Form.Control
                                         type="number"
                                         value={maxCostPerDay || ''}
-                                        onChange={(e) => setMaxCostPerDay(Number(e.target.value))}
+                                        onChange={(e) => setMaxCostPerDay(e.target.value ? Number(e.target.value) : null)}
+                                        placeholder="Max €"
                                     />
                                 </Form.Group>
                             </Col>
@@ -318,18 +341,12 @@ const ModelList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
-                        Clear
-                    </Button>
-                    <Button variant="light" onClick={() => setShow(false)}>
-                        Close
-                    </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearFilter}>Clear</Button>
+                    <Button variant="primary" onClick={applyFilters}>Apply</Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={showSort}>
+
+            <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
                 </Modal.Header>
@@ -338,41 +355,41 @@ const ModelList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'brand', label: 'Brand' },
                                     { value: 'model', label: 'Model' },
                                     { value: 'segment', label: 'Segment' },
                                     { value: 'engineType', label: 'Engine Type' },
                                     { value: 'transmissionType', label: 'Transmission Type' },
+                                    { value: 'costPerDay', label: 'Cost Per Day'}
                                 ]}
-                                value={keySort}
+                                value={keySort.value ? keySort : null}
                                 onChange={handleKeySortChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
 
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
+                                value={sortOrder.value ? sortOrder : null}
                                 onChange={handleSortOrderChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
-                        Clear
-                    </Button>
-                    <Button variant="light" onClick={() => setShowSort(false)}>
-                        Close
-                    </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearSort}>Clear</Button>
+                    <Button variant="primary" onClick={applySort}>Apply</Button>
                 </Modal.Footer>
             </Modal>
         </div>

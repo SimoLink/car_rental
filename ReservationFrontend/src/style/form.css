@@ -338,3 +338,84 @@ textarea.form-control {
     background-color: #fff0f1;
 }
 
+/* --- STILI PER I MODALI --- */
+
+/* Contenitore principale del modale */
+.modal-content {
+    border-radius: 1.2rem !important;
+    border: none !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1) !important;
+    overflow: hidden; /* Per forzare il border-radius sui figli */
+}
+
+/* Header del Modale */
+.modal-header {
+    background-color: #f8f9fa; /* Grigio chiaro, come header tabelle */
+    border-bottom: 1px solid #e9ecef !important;
+    padding: 1.5rem 2rem !important;
+}
+
+.modal-header .modal-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #343a40;
+}
+
+.modal-header .btn-close {
+    transition: all 0.2s ease;
+}
+.modal-header .btn-close:hover {
+    transform: scale(1.1);
+}
+
+/* Corpo del Modale */
+.modal-body {
+    padding: 2rem !important;
+    font-size: 16px;
+}
+
+/* Footer del Modale */
+.modal-footer {
+    background-color: #fff;
+    border-top: 1px solid #e9ecef !important;
+    padding: 1.5rem 2rem !important;
+    display: flex;
+    justify-content: space-between; /* Layout bottoni: secondario a sx, primario a dx */
+}
+
+/* Stile Bottoni nel Footer */
+.modal-footer .btn {
+    border-radius: 0.8rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    min-width: 100px;
+    transition: all 0.2s ease;
+}
+.modal-footer .btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Bottone Secondario (Clear/Close) - Stile .filter-button */
+.modal-footer .btn-secondary {
+    background-color: white;
+    color: #6c757d;
+    border: 1px solid #ced4da;
+    box-shadow: none;
+}
+.modal-footer .btn-secondary:hover {
+    background-color: #f8f9fa;
+    color: #212529;
+    box-shadow: none;
+}
+
+/* Bottone Primario (Apply/Confirm) - Stile .add-button */
+.modal-footer .btn-primary {
+    background-color: #0d6efd;
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+}
+.modal-footer .btn-primary:hover {
+    background-color: #0b5ed7;
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.4);
+}
