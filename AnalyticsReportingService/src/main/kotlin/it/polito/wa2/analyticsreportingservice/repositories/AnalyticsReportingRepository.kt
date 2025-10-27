@@ -3,12 +3,14 @@ package it.polito.wa2.analyticsreportingservice.repositories
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
 import it.polito.wa2.analyticsreportingservice.entities.AnalyticsReportingEntity
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 
 @Repository
-interface AnalyticsReportingRepository: JpaRepository<AnalyticsReportingEntity, Long> {
+interface AnalyticsReportingRepository: JpaRepository<AnalyticsReportingEntity, Long>,
+    JpaSpecificationExecutor<AnalyticsReportingEntity> {
     fun findByReservationId(reservationId: Long): AnalyticsReportingEntity?
 
     @Query("""
