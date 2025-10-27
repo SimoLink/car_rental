@@ -52,3 +52,9 @@ fun AnalyticsReportingEntity.toDTO()= AnalyticsReportingDTO(
     this.transmissionType, this.costPerDay, this.vin,
     this.startDate, this.endDate, this.returnDate, this.price, this.changedCar
 )
+
+data class StatisticsDTO(
+    val carModel: String,
+    val percentual: Double,
+    val totalCount: Long
+)

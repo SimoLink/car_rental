@@ -1,7 +1,9 @@
 package it.polito.wa2.analyticsreportingservice.services
 
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
+import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 interface AnalyticsReportingService {
     fun addReservationEvent(analyticsReportingDTO: AnalyticsReportingDTO)
@@ -13,4 +15,15 @@ interface AnalyticsReportingService {
                                transmissionType: String, costPerDay: Double,
                                vin: String)
     fun returnReservationEvent(reservationId: Long, returnDate: LocalDate)
+    fun getCarModelStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getBrandStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getModelYearStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getEngineTypeStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getTransmissionTypeStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getCategoryStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getSegmentStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getStatusStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getUpdateReservationStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getReturnDateStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getStatistics(startDate: LocalDateTime, endDate: LocalDateTime): Map<String, List<StatisticsDTO>>
 }

@@ -19,7 +19,7 @@ class AnalyticsReportingEntity(
     @Column(name= "reservation_id", nullable = false, unique = true)
     var reservationId: Long,
 
-    @Column(name= "status", nullable = false)
+    @Column(name= "status", nullable = false) // BOOKED, USED, CANCELED
     var status: String,
 
     @Column(name= "user_id")
