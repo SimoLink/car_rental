@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form} from 'react-bootstrap';
+import {Button, Modal, Form, Table} from 'react-bootstrap';
 import { useParams, useNavigate } from 'react-router-dom';
 import '../style/list.css';
+import '../style/form.css';
 import Pagination from "../components/Pagination.tsx";
 import {NoteInt} from "../utils/interfaces";
 import API from "../service/API.ts";
@@ -153,58 +154,77 @@ const NoteList: React.FC = () => {
         });
     }
 
-    return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
-                <h1>Notes about vehicle {vehicleId}</h1>
+    const formatDate = (dateString: string) => {
+        if (!dateString) return 'N/A';
+        return new Date(dateString).toLocaleString();
+    }
 
+    return (
+        <div className="layout-container">
+            <div className="layout-container-title">
+                <h1>Notes about vehicle {vehicleId}</h1>
                 <Button className='add-button' onClick={()=>setShow(true)}>
                     Add Notes
                 </Button>
             </div>
-            <div className="filter-container">
-                <Button onClick={()=>setShowFilter(true)} className='filter-button'>
-                    Filters
-                </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
+
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShowFilter(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSort(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="document-list">
-                <ListGroup className='document-list-item'>
-                    <ListGroup.Item className='document-list-item-header'>
-                        <Row>
-                            <Col md={2}>Notes ID</Col>
-                            <Col md={3}>Created at</Col>
-                            <Col md={2}>Created by</Col>
-                            <Col md={2}></Col>
-                        </Row>
-                    </ListGroup.Item>
-                    {notes.length >0 && notes.map((note) => (
-                        <ListGroup.Item
+
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>Notes ID</th>
+                        <th>Created at</th>
+                        <th>Created by</th>
+                        <th>Content (Preview)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={4} className="text-center">
+                                Loading notes...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && notes.length === 0 && (
+                        <tr>
+                            <td colSpan={4} className="text-center document-list-empty">
+                                No notes available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && notes.map((note) => (
+                        <tr
                             key={note.id}
                             onClick={() => openTextNote(note)}
                         >
-                            <Row className="align-items-center">
-                                <Col md={2} >{note.id}</Col>
-                                <Col md={3} >{note.createdAt}</Col>
-                                <Col md={2}>{note.author}</Col>
-                                <Col md={2} className='fileicon' role="button">
-
-                                </Col>
-                            </Row>
-                        </ListGroup.Item>
+                            <td>{note.id}</td>
+                            <td>{formatDate(note.createdAt)}</td>
+                            <td>{note.author}</td>
+                            <td>
+                                {note.content.substring(0, 70)}
+                                {note.content.length > 70 ? '...' : ''}
+                            </td>
+                        </tr>
                     ))}
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && notes.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading notes..." : "No notes available."}
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+                    </tbody>
+                </Table>
             </div>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>New Note</Modal.Title>
@@ -216,7 +236,7 @@ const NoteList: React.FC = () => {
                                 as="textarea"
                                 value={newNote}
                                 onChange={(event) => setNewNote(event.target.value)}
-                                style={{ width: '100%', height: '150px', resize: 'vertical' }}
+                                style={{ height: '150px' }}
                                 placeholder="Write your note here..."
                             />
                         </Form.Group>
@@ -229,6 +249,7 @@ const NoteList: React.FC = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showNote} onHide={handleCloseShowNote}>
                 <Modal.Header closeButton>
                     <Modal.Title>Note {textNote?.id}</Modal.Title>
@@ -240,34 +261,28 @@ const NoteList: React.FC = () => {
                                 as="textarea"
                                 value={textNote?.content}
                                 readOnly
-                                style={{ width: '100%', height: '150px', resize: 'none' }}
+                                style={{ height: '150px', resize: 'none' }}
                             />
                         </Form.Group>
-
                     </Form>
                 </Modal.Body>
             </Modal>
+
             <Modal show={showFilter} onHide={() => setShowFilter(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group
-                            className="mb-3"
-                        >
+                        <Form.Group className="mb-3">
                             <Form.Label>Author</Form.Label>
                             <Form.Control type="text" value={author} onChange={(event) => setAuthor(event.target.value)}/>
                         </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
+                        <Form.Group className="mb-3">
                             <Form.Label>From</Form.Label>
                             <Form.Control type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)}/>
                         </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
+                        <Form.Group className="mb-3">
                             <Form.Label>To</Form.Label>
                             <Form.Control type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)}/>
                         </Form.Group>
@@ -282,6 +297,7 @@ const NoteList: React.FC = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
@@ -291,6 +307,7 @@ const NoteList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'createdAt', label: 'Created At' },
                                     { value: 'author', label: 'Author' },
@@ -304,6 +321,7 @@ const NoteList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },

@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
-import { Form, Col, Row, Modal, Button, Table } from 'react-bootstrap';
+import { Form, Col, Row, Modal, Button, Table, Spinner } from 'react-bootstrap';
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import '../style/form.css';
+import '../style/list.css';
 import { PiNotePencilThin } from "react-icons/pi";
 import { HiArrowUturnLeft } from "react-icons/hi2";
 import { LiaCheckCircle } from "react-icons/lia";
@@ -40,17 +41,17 @@ function Maintenance(props: { mode: string; }){
     const [serviceDate, setServiceDate] = useState<string>('');
     const [endServiceDate, setEndServiceDate] = useState<string | undefined>(undefined);
     const [edit, setEdit] = useState(props.mode==='add');
-    const [loading, setLoading] = useState(props.mode !== 'add');
+    const [loading, setLoading] = useState(true);
     const { dbUser } = useUser();
 
     const userRole = dbUser?.role;
     const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
 
     useEffect(() => {
+        setLoading(true);
         const loadData = async () => {
             try {
                 if (props.mode === 'view' && maintenanceId) {
-                    setLoading(true);
                     const maintenance: MaintenanceRecord | undefined = await API.getMaintenance(parseInt(maintenanceId));
                     if (!maintenance) return;
 
@@ -91,9 +92,7 @@ function Maintenance(props: { mode: string; }){
                     toast.error('An unknown error occurred.');
                 }
             } finally {
-                if (props.mode === 'view') {
-                    setLoading(false);
-                }
+                setLoading(false);
             }
         };
 
@@ -194,38 +193,84 @@ function Maintenance(props: { mode: string; }){
 
     const pageTitle = props.mode === 'add' ? 'New Maintenance' : `Maintenance #${maintenanceId}`;
 
+    if (loading) {
+        return (
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border" />
+                <p>Loading maintenance data...</p>
+            </div>
+        );
+    }
+
 
     return(
         <>
             <div className='form-container'>
-                <h2 className='form-container-title'>
-                    <HiArrowUturnLeft className='back-button' data-testid='back' onClick={handleBack}/>
-                    {pageTitle}
-                    {(props.mode === 'view' && !edit && canEdit) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={handleEditChange}/>}
-                    {(props.mode === 'add' || edit) && <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={handleSubmit}/>}
-                </h2>
-                {(!loading || props.mode==='add') && <Form>
+                <div className='form-container-title'>
+                    <div className='form-title-left'>
+                        <HiArrowUturnLeft className='back-button' data-testid='back' onClick={handleBack}/>
+                        <h2>{pageTitle}</h2>
+                    </div>
+                    <div className='form-title-actions'>
+                        {(props.mode === 'view' && !edit && canEdit) &&
+                            <PiNotePencilThin className='edit-button' data-testid="edit" onClick={handleEditChange}/>
+                        }
+                        {(props.mode === 'add' || edit) &&
+                            <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={handleSubmit}/>
+                        }
+                    </div>
+                </div>
+
+                <Form>
                     <Row>
-                        <Col md={4}>
+                        <Col md={6}>
                             <Form.Group className="mb-3" controlId="formVehicleId">
                                 <Form.Label>Vehicle</Form.Label>
-                                <div className="input-group">
+                                {props.mode === 'add' ? (
+                                    <div className="input-group">
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Click 'Select' to choose a vehicle"
+                                            readOnly
+                                            value={selectedVehicleIdentifier}
+                                            isInvalid={!vehicleId}
+                                        />
+                                        <Button
+                                            variant="primary"
+                                            onClick={openVehicleModal}
+                                            disabled={props.mode !== 'add'}
+                                        >
+                                            Select
+                                        </Button>
+                                    </div>
+                                ) : (
                                     <Form.Control
                                         type="text"
-                                        placeholder="Click 'Select' to choose a vehicle"
                                         readOnly
                                         value={selectedVehicleIdentifier}
                                     />
-                                    <Button
-                                        variant="primary"
-                                        onClick={openVehicleModal}
-                                        disabled={props.mode !== 'add'}
-                                    >
-                                        Select
-                                    </Button>
-                                </div>
+                                )}
                             </Form.Group>
 
+                            <Form.Group className="mb-3" controlId="formServiceDate">
+                                <Form.Label>Service Date</Form.Label>
+                                <Form.Control type="date" placeholder="Service Date" readOnly={!edit}
+                                              value={serviceDate} onChange={(event) => setServiceDate(event.target.value)} required/>
+                            </Form.Group>
+
+                            <Form.Group className="mb-3" controlId="formEndServiceDate">
+                                <Form.Label>End Service Date</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    placeholder="End Service Date"
+                                    readOnly={!edit}
+                                    value={endServiceDate || ''}
+                                    onChange={(event) => setEndServiceDate(event.target.value)}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={6}>
                             {vehicleId && (
                                 <Form.Group className="mb-3" controlId="formVehicleStatus">
                                     <Form.Label>Vehicle Status</Form.Label>
@@ -247,39 +292,30 @@ function Maintenance(props: { mode: string; }){
                                 </Form.Group>
                             )}
 
-                            <Form.Group className="mb-3" controlId="formServiceDate">
-                                <Form.Label>Service Date</Form.Label>
-                                <Form.Control type="date" placeholder="Service Date" readOnly={!edit}
-                                              value={serviceDate} onChange={(event) => setServiceDate(event.target.value)} required/>
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={4}>
                             <Form.Group className="mb-3" controlId="formDefectDescription">
                                 <Form.Label>Defect Description</Form.Label>
-                                <Form.Control type="text" placeholder="Defect Description" readOnly={!edit}
-                                              value={defectDescription || ''} onChange={(event) => setDefectDescription(event.target.value)}/>
-                            </Form.Group>
-
-                            <Form.Group className="mb-3" controlId="formEndServiceDate">
-                                <Form.Label>End Service Date</Form.Label>
                                 <Form.Control
-                                    type="date"
-                                    placeholder="End Service Date"
+                                    type="text"
+                                    placeholder="Defect Description"
                                     readOnly={!edit}
-                                    value={endServiceDate || ''}
-                                    onChange={(event) => setEndServiceDate(event.target.value)}
+                                    value={defectDescription || ''}
+                                    onChange={(event) => setDefectDescription(event.target.value)}
                                 />
                             </Form.Group>
 
                             <Form.Group className="mb-3" controlId="formMaintenanceDescription">
                                 <Form.Label>Maintenance Description</Form.Label>
-                                <Form.Control type="text" placeholder="Maintenance Description" readOnly={!edit}
-                                              value={maintenanceDescription || ''} onChange={(event) => setMaintenanceDescription(event.target.value)}/>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Maintenance Description"
+                                    readOnly={!edit}
+                                    value={maintenanceDescription || ''}
+                                    onChange={(event) => setMaintenanceDescription(event.target.value)}
+                                />
                             </Form.Group>
                         </Col>
                     </Row>
-                </Form>}
+                </Form>
             </div>
             <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
                 <Modal.Header closeButton>
@@ -343,3 +379,4 @@ function Maintenance(props: { mode: string; }){
 }
 
 export default Maintenance;
+

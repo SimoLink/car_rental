@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
-import { Form,Col,Row } from 'react-bootstrap';
+import { Form,Col,Row, Spinner } from 'react-bootstrap';
 import {useNavigate, useParams} from "react-router-dom";
 import '../style/form.css';
+import '../style/list.css';
 import Select from 'react-select';
 import { PiNotePencilThin } from "react-icons/pi";
 import { HiArrowUturnLeft } from "react-icons/hi2";
@@ -182,26 +183,37 @@ function Model(props: { mode: string; }){
     }
 
     if (isUserLoading) {
-        return <div className='form-container'><p>Loading user permissions...</p></div>;
+        return (
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border" />
+                <p>Loading user permissions...</p>
+            </div>
+        );
     }
 
     return(
         <div className='form-container'>
-            <h2 className='form-container-title'>
-                <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
-                {props.mode==='view' ? model : 'New Model'}
-                {(props.mode === 'view' && !edit && !loading && canEdit) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>}
-                {(props.mode === 'add' || edit && !loading) && <LiaCheckCircle
-                    className='save-button-icon'
-                    data-testid="save"
-                    onClick={() => !loading && handleSubmit()}
-                    style={{ opacity: isFormInvalid ? 0.5 : 1, pointerEvents: isFormInvalid ? 'none' : 'auto' }}/>
+            <div className='form-container-title'>
+                <div className='form-title-left'>
+                    <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
+                    <h2>{props.mode==='view' ? model : 'New Model'}</h2>
+                </div>
+                <div className='form-title-actions'>
+                    {(props.mode === 'view' && !edit && !loading && canEdit) &&
+                        <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>
+                    }
+                    {(props.mode === 'add' || edit && !loading) && <LiaCheckCircle
+                        className='save-button-icon'
+                        data-testid="save"
+                        onClick={() => !loading && handleSubmit()}
+                        style={{ opacity: isFormInvalid ? 0.5 : 1, pointerEvents: isFormInvalid ? 'none' : 'auto' }}/>
+                    }
+                </div>
+            </div>
 
-                }
-            </h2>
             {(!loading || props.mode==='add')  && <Form>
                 <Row>
-                    <Col md = {4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3" controlId="formBrand">
                             <Form.Label>Brand</Form.Label>
                             <Form.Control
@@ -329,7 +341,7 @@ function Model(props: { mode: string; }){
                         </Form.Group>
                     </Col>
 
-                    <Col md = {4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3" controlId="formEngineType">
                             <Form.Label>Engine Type</Form.Label>
                             <Select

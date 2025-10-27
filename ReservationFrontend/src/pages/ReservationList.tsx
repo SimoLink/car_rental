@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, ListGroup, Row, Col, Modal, Form, Table, InputGroup } from 'react-bootstrap';
+import { Button, Row, Col, Modal, Form, Table, InputGroup } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import '../style/list.css';
 import Pagination from "../components/Pagination.tsx";
@@ -191,70 +191,104 @@ const ReservationList: React.FC = () => {
     };
 
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
+        <div className="layout-container">
+            <div className="layout-container-title">
                 <h1>{isManagerOrStaff ? "All Reservations" : "My Reservations"}</h1>
                 {canCreate && <Button className='add-button' onClick={() => navigate('new')}>Add Reservation</Button>}
             </div>
 
-            {isManagerOrStaff && (
-                <div className="my-3">
-                    <h5>Search by Reservation ID</h5>
-                    <InputGroup>
-                        <Form.Control
-                            type="number"
-                            placeholder="Enter Reservation ID"
-                            value={searchId}
-                            onChange={(e) => setSearchId(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') handleSearchById(); }}
-                        />
-                        <Button variant="primary" onClick={handleSearchById} disabled={isSearching}>
-                            {isSearching ? 'Searching...' : 'Search'}
-                        </Button>
-                    </InputGroup>
+            <div className="controls-container">
+                {isManagerOrStaff && (
+                    <div className="search-bar">
+                        <InputGroup>
+                            <Form.Control
+                                type="number"
+                                placeholder="Search by Reservation ID"
+                                value={searchId}
+                                onChange={(e) => setSearchId(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleSearchById(); }}
+                            />
+                            <Button variant="primary" onClick={handleSearchById} disabled={isSearching}>
+                                {isSearching ? 'Searching...' : 'Search'}
+                            </Button>
+                        </InputGroup>
+                    </div>
+                )}
+                <div className="filter-buttons">
+                    {isManagerOrStaff && (<Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>)}
+                    <Button className='filter-button' onClick={() => setShowSort(true)}>Sort</Button>
                 </div>
-            )}
-
-            <div className="filter-container">
-                {isManagerOrStaff && (<Button className='filter-button' onClick={() => setShowFilter(true)}>Filters</Button>)}
-                <Button className='filter-button' onClick={() => setShowSort(true)}>Sort</Button>
             </div>
 
-            <ListGroup className="document-list-item">
-                <ListGroup.Item className="document-list-item-header">
-                    <Row>
-                        <Col md={1}>ID</Col>
-                        <Col md={2}>Start Date</Col>
-                        <Col md={2}>End Date</Col>
-                        <Col md={1}>VehicleID</Col>
-                        {isManagerOrStaff && <Col md={2}>UserID</Col>}
-                        <Col md={1}>Status</Col>
-                        <Col md={1}></Col>
-                    </Row>
-                </ListGroup.Item>
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>VehicleID</th>
+                        {isManagerOrStaff && <th>UserID</th>}
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={isManagerOrStaff ? 7 : 6} className="text-center">
+                                Loading reservations...
+                            </td>
+                        </tr>
+                    )}
 
-                {reservations.length > 0 && reservations.map((res) => (
-                    <ListGroup.Item key={res.reservationId} onClick={() => navigate(`/ui/reservations/${res.reservationId}`)}>
-                        <Row>
-                            <Col md={1}>{res.reservationId}</Col>
-                            <Col md={2}>{new Date(res.startDate).toLocaleDateString()}</Col>
-                            <Col md={2}>{new Date(res.endDate).toLocaleDateString()}</Col>
-                            <Col md={1}>{res.vehicleId}</Col>
-                            {isManagerOrStaff && <Col md={2}>{res.userId}</Col>}
-                            <Col md={1}>{res.status}</Col>
-                            <Col md={1} className='fileicon'>
-                                <span className='filesymbol' role="button" onClick={async (e) => { e.stopPropagation(); await handleDelete(res.reservationId); }}>
-                                    {canDelete && <PiTrash size={22} />}
+                    {!loading && reservations.length === 0 && (
+                        <tr>
+                            <td colSpan={isManagerOrStaff ? 7 : 6} className="text-center document-list-empty">
+                                No reservation found.
+                            </td>
+                        </tr>
+                    )}
+
+                    {!loading && reservations.length > 0 && reservations.map((res) => (
+                        <tr key={res.reservationId} onClick={() => navigate(`/ui/reservations/${res.reservationId}`)} className="reservation-row">
+                            <td>{res.reservationId}</td>
+                            <td>{new Date(res.startDate).toLocaleDateString()}</td>
+                            <td>{new Date(res.endDate).toLocaleDateString()}</td>
+                            <td>{res.vehicleId}</td>
+                            {isManagerOrStaff && (
+                                <td title={res.userId}>
+                                    {res.userId.substring(0, 8)}...
+                                </td>
+                            )}
+                            <td>
+                                <span className={`status-badge status-${res.status?.toLowerCase()}`}>
+                                    {res.status}
                                 </span>
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                ))}
+                            </td>
+                            <td className="action-cell">
+                                {canDelete && (
+                                    <Button
+                                        variant="outline-danger"
+                                        size="sm"
+                                        className="delete-button"
+                                        onClick={async (e) => {
+                                            e.stopPropagation();
+                                            await handleDelete(res.reservationId);
+                                        }}
+                                        title={`Delete reservation #${res.reservationId}`}
+                                    >
+                                        <PiTrash size={18} />
+                                    </Button>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </Table>
+            </div>
 
-                <ListGroup.Item className="document-list-empty" hidden={!loading && reservations.length > 0}>
-                    <Row><Col className="text-center" md={12}>{loading ? "Loading reservations..." : "No reservation found."}</Col></Row>
-                </ListGroup.Item>
-            </ListGroup>
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages} />
 
             <Modal show={showFilter} onHide={() => setShowFilter(false)}>
                 <Modal.Header closeButton>
@@ -488,7 +522,6 @@ const ReservationList: React.FC = () => {
                 </Modal.Body>
             </Modal>
 
-            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages} />
         </div>
     );
 };

@@ -2,10 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression } from 'leaflet';
-import { Button, Form, Row, Col, Card, Spinner, InputGroup } from 'react-bootstrap';
+import { Button, Form, Row, Col, Spinner, InputGroup } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import API from '../service/API';
 import { Coordinate } from '../utils/interfaces';
+
+import '../style/list.css';
+import '../style/form.css';
+
+import MapUpdater from '../components/MapUpdater';
 
 import L from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -21,7 +26,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 const VehicleTrackingDashboard: React.FC = () => {
     const [coordinates, setCoordinates] = useState<Coordinate[]>([]);
     const [loading, setLoading] = useState(true);
-    const [mapCenter, setMapCenter] = useState<LatLngExpression>([45.0703, 7.6869]); // Default: Torino
+    const [mapCenter, setMapCenter] = useState<LatLngExpression>([45.0703, 7.6869]);
     const [mapZoom, ] = useState(12);
 
     const [vehicleIdInput, setVehicleIdInput] = useState('');
@@ -38,6 +43,8 @@ const VehicleTrackingDashboard: React.FC = () => {
             setCoordinates(data);
             if (data.length > 0 && data[0].latitude && data[0].longitude) {
                 setMapCenter([data[0].latitude, data[0].longitude]);
+            } else {
+                setMapCenter([45.0703, 7.6869]);
             }
         } catch (error) {
             toast.error("Failed to load vehicle locations.");
@@ -70,7 +77,7 @@ const VehicleTrackingDashboard: React.FC = () => {
                         .filter(c => c.latitude != null && c.longitude != null)
                         .map(c => [c.latitude!, c.longitude!] as LatLngExpression);
                     setPath(positions);
-                    setMapCenter(positions[0]);
+                    if(positions[0]) setMapCenter(positions[0]);
                 } else {
                     toast.info("No tracking history found for this vehicle.");
                     setPath([]);
@@ -111,7 +118,7 @@ const VehicleTrackingDashboard: React.FC = () => {
                     .filter(c => c.latitude != null && c.longitude != null)
                     .map(c => [c.latitude!, c.longitude!] as LatLngExpression);
                 setPath(positions);
-                setMapCenter(positions[0]);
+                if(positions[0]) setMapCenter(positions[0]);
             } else {
                 toast.info("No tracking data found for this reservation.");
                 setPath([]);
@@ -132,64 +139,65 @@ const VehicleTrackingDashboard: React.FC = () => {
     }
 
     return (
-        <div className="container mt-4">
-            <h1 className="mb-3">Vehicle Tracking Dashboard</h1>
+        <div className="layout-container">
+            <div className="layout-container-title">
+                <h1>Vehicle Tracking Dashboard</h1>
+                <Button className="filter-button" onClick={handleReset}>Reset View</Button>
+            </div>
 
-            <Card className="mb-4">
-                <Card.Body>
-                    <Row className="align-items-end">
-                        <Col md={5}>
-                            <Form.Group>
-                                <Form.Label><strong>Search by Vehicle</strong></Form.Label>
-                                <InputGroup>
-                                    <Form.Control
-                                        type="number"
-                                        placeholder="Enter Vehicle ID"
-                                        value={vehicleIdInput}
-                                        onChange={(e) => setVehicleIdInput(e.target.value)}
-                                    />
-                                    <Button variant="primary" onClick={handleVehicleSearch}>Search</Button>
-                                </InputGroup>
-                                <Form.Check
-                                    type="switch"
-                                    id="all-coords-switch"
-                                    label="Show full history"
-                                    className="mt-2"
-                                    checked={showAllCoords}
-                                    onChange={(e) => setShowAllCoords(e.target.checked)}
+            <div className="tracking-controls-container">
+                <Row className="w-100 justify-content-center">
+                    <Col md={5}>
+                        <Form.Group>
+                            <Form.Label className="form-label">Search by Vehicle</Form.Label>
+                            <InputGroup>
+                                <Form.Control
+                                    type="number"
+                                    placeholder="Enter Vehicle ID"
+                                    value={vehicleIdInput}
+                                    onChange={(e) => setVehicleIdInput(e.target.value)}
                                 />
-                            </Form.Group>
-                        </Col>
-                        <Col md={5}>
-                            <Form.Group>
-                                <Form.Label><strong>Search by Reservation</strong></Form.Label>
-                                <InputGroup>
-                                    <Form.Control
-                                        type="number"
-                                        placeholder="Enter Reservation ID"
-                                        value={reservationIdInput}
-                                        onChange={(e) => setReservationIdInput(e.target.value)}
-                                    />
-                                    <Button variant="primary" onClick={handleReservationSearch}>Search</Button>
-                                </InputGroup>
-                            </Form.Group>
-                        </Col>
-                        <Col md={2} className="d-flex justify-content-end">
-                            <Button variant="secondary" onClick={handleReset}>Reset View</Button>
-                        </Col>
-                    </Row>
-                </Card.Body>
-            </Card>
+                                <Button variant="primary" onClick={handleVehicleSearch}>Search</Button>
+                            </InputGroup>
+                            <Form.Check
+                                type="switch"
+                                id="all-coords-switch"
+                                label="Show full history"
+                                className="mt-2 d-inline-block"
+                                checked={showAllCoords}
+                                onChange={(e) => setShowAllCoords(e.target.checked)}
+                            />
+                        </Form.Group>
+                    </Col>
 
-            <div style={{ height: '65vh', width: '100%', position: 'relative' }}>
+                    <Col md={5}>
+                        <Form.Group>
+                            <Form.Label className="form-label">Search by Reservation</Form.Label>
+                            <InputGroup>
+                                <Form.Control
+                                    type="number"
+                                    placeholder="Enter Reservation ID"
+                                    value={reservationIdInput}
+                                    onChange={(e) => setReservationIdInput(e.target.value)}
+                                />
+                                <Button variant="primary" onClick={handleReservationSearch}>Search</Button>
+                            </InputGroup>
+                        </Form.Group>
+                    </Col>
+                </Row>
+            </div>
+
+            <div className="map-wrapper">
                 {loading && (
-                    <div className="d-flex justify-content-center align-items-center" style={{height: '100%', backgroundColor: 'rgba(0,0,0,0.1)', zIndex: 1000, position: 'absolute', width: '100%'}}>
+                    <div className="map-loader">
                         <Spinner animation="border" role="status">
                             <span className="visually-hidden">Loading...</span>
                         </Spinner>
                     </div>
                 )}
                 <MapContainer center={mapCenter} zoom={mapZoom} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
+                    <MapUpdater mapCenter={mapCenter} mapZoom={mapZoom} />
+
                     <TileLayer
                         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

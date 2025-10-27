@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Form, Row, Col } from 'react-bootstrap';
+import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import API from '../service/API.ts';
 import { User } from '../utils/interfaces.ts';
 import { HiArrowUturnLeft } from "react-icons/hi2";
 import { LiaCheckCircle } from "react-icons/lia";
 import '../style/form.css';
+import '../style/list.css';
 import { useUser } from './UserContext.tsx';
 
 type FormErrors = {
@@ -23,6 +24,7 @@ const UserEdit: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [user, setUser] = useState<User | null>(null);
+    const [loading, setLoading] = useState(true);
 
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -33,6 +35,7 @@ const UserEdit: React.FC = () => {
     useEffect(() => {
         const fetchUser = async () => {
             if (!id) return;
+            setLoading(true);
             try {
                 const data = await API.getUser(id);
                 setUser(data);
@@ -55,6 +58,8 @@ const UserEdit: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+            } finally {
+                setLoading(false);
             }
         };
         void fetchUser();
@@ -146,24 +151,34 @@ const UserEdit: React.FC = () => {
         }
     };
 
-    if (!user) {
-        return <div className="text-center mt-5"><p>Loading user...</p></div>;
+    if (loading || !user) {
+        return (
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border" />
+                <p>Loading user...</p>
+            </div>
+        );
     }
 
     return (
         <div className="form-container">
-            <h2 className="form-container-title">
-                <HiArrowUturnLeft className="back-button" data-testid="back" onClick={() => navigate(-1)} />
-                Edit Profile
-                <LiaCheckCircle className="save-button-icon" data-testid="save" onClick={() => void handleSave()} />
-            </h2>
+            <div className="form-container-title">
+                <div className="form-title-left">
+                    <HiArrowUturnLeft className="back-button" data-testid="back" onClick={() => navigate(-1)} />
+                    <h2>Edit Profile</h2>
+                </div>
+                <div className="form-title-actions">
+                    <LiaCheckCircle className="save-button-icon" data-testid="save" onClick={() => void handleSave()} />
+                </div>
+            </div>
+
             <p className="form-notice">
                 A complete and accurate profile is required to access all our services.
             </p>
 
             <Form noValidate>
                 <Row>
-                    <Col md={5}>
+                    <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>First Name</Form.Label>
                             <Form.Control
@@ -221,7 +236,7 @@ const UserEdit: React.FC = () => {
                         </Form.Group>
                     </Col>
 
-                    <Col md={5}>
+                    <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Address</Form.Label>
                             <Form.Control

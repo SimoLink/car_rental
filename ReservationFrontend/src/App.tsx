@@ -57,14 +57,7 @@ function App() {
                     <Route path="vehicles/:vehicleId/notes" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "FLEET_MANAGER"]}><NoteList /></ProtectedRoute>}/>
                     <Route path="/reservations" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationList /></ProtectedRoute>} />
                     <Route path="reservations/:id" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "Customer"]}><ReservationDetail /></ProtectedRoute>} />
-                    <Route
-                        path="reservations/:id/return"
-                        element={
-                            <ProtectedRoute allowedRoles={["Manager", "Staff"]}>
-                                <ReturnReservationPage />
-                            </ProtectedRoute>
-                        }
-                    />
+                    <Route path="reservations/:id/return" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><ReturnReservationPage /></ProtectedRoute>}/>
                     <Route path="reservations/:id/edit" element={<ProtectedRoute allowedRoles={["Manager", "Staff"]}><ReservationEdit /></ProtectedRoute>} />
                     <Route path="reservations/new" element={<ProtectedRoute allowedRoles={["Staff", "Customer"]}><AddReservation /></ProtectedRoute>} />
                     <Route path="users/new" element={<ProtectedRoute allowedRoles={["Manager"]}><AddUser /></ProtectedRoute>} />
@@ -74,14 +67,7 @@ function App() {
                     <Route path="payment/details/:token" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "FLEET_MANAGER", "Customer"]}><PaymentDetails /></ProtectedRoute>} />
                     <Route path="payment/success/:token" element={<PaymentSuccess />} />
                     <Route path="payment/fail/:token" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "FLEET_MANAGER", "Customer"]}><PaymentFail /></ProtectedRoute>} />
-                    <Route
-                        path="/tracking"
-                        element={
-                            <ProtectedRoute allowedRoles={["MANAGER", "STAFF", "FLEET_MANAGER"]}>
-                                <VehicleTrackingDashboard />
-                            </ProtectedRoute>
-                        }
-                    />
+                    <Route path="/tracking" element={<ProtectedRoute allowedRoles={["MANAGER", "STAFF", "FLEET_MANAGER"]}><VehicleTrackingDashboard /></ProtectedRoute>}/>
 
                     <Route path="*" element={<h1>Page not found</h1>} />
                 </Routes>

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form, Table} from 'react-bootstrap';
+import {Button, Modal, Form, Table} from 'react-bootstrap';
 import {useLocation, useNavigate} from 'react-router-dom';
 import '../style/list.css';
+import '../style/form.css';
 import {MaintenanceRecord, VehicleInt} from '../utils/interfaces';
 import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
@@ -174,64 +175,73 @@ const MaintenanceList: React.FC = () => {
 
     if (isLoading) {
         return (
-            <div>
+            <div className="layout-container">
                 <h1>Maintenances</h1>
-                <div className="document-list">
-                    <p>Loading user permissions...</p>
-                </div>
+                <p>Loading user permissions...</p>
             </div>
         );
     }
 
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
+        <div className="layout-container">
+            <div className="layout-container-title">
                 <h1>All Maintenances</h1>
                 {canEdit && <Button className='add-button' onClick={handleAddMaintenance}>
                     Add Maintenance
                 </Button> }
             </div>
-            <div className="filter-container">
-                <Button onClick={()=>setShow(true)} className='filter-button'>
-                    Filters
-                </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
+
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShow(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSort(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="document-list">
-                <ListGroup className='document-list-item'>
-                    <ListGroup.Item className='document-list-item-header'>
-                        <Row>
-                            <Col md={2}>Maintenance ID</Col>
-                            <Col md={2}>Vehicle ID</Col>
-                            <Col md={3}>Service date</Col>
-                            <Col md={3}>Next service date</Col>
-                        </Row>
-                    </ListGroup.Item>
-                    {maintenances.length > 0 && maintenances.map((man) => (
-                        <ListGroup.Item
-                            key={man.maintenanceId}
-                            onClick={() => navigate(`/ui/maintenance/${man.maintenanceId}`)}
-                        >
-                            <Row className="align-items-center">
-                                <Col md={2}>{man.maintenanceId}</Col>
-                                <Col md={2}>{man.vehicleId}</Col>
-                                <Col md={3}>{man.serviceDate.substring(0, 10)}</Col>
-                                <Col md={3}>{man.endServiceDate ? man.endServiceDate.substring(0, 10) : 'N/A'}</Col>
-                            </Row>
-                        </ListGroup.Item>
+
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>Maintenance ID</th>
+                        <th>Vehicle ID</th>
+                        <th>Service Date</th>
+                        <th>End Service Date</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={6} className="text-center">
+                                Loading maintenances list...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && maintenances.length === 0 && (
+                        <tr>
+                            <td colSpan={6} className="text-center document-list-empty">
+                                No maintenances available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && maintenances.map((man) => (
+                        <tr key={man.maintenanceId} onClick={() => navigate(`/ui/maintenance/${man.maintenanceId}`)}>
+                            <td>{man.maintenanceId}</td>
+                            <td>{man.vehicleId}</td>
+                            <td>{new Date(man.serviceDate).toLocaleDateString()}</td>
+                            <td>{man.endServiceDate ? new Date(man.endServiceDate).toLocaleDateString() : 'N/A'}</td>
+                        </tr>
                     ))}
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && maintenances.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading maintenances list..." : "No maintenances available."}
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+                    </tbody>
+                </Table>
             </div>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
@@ -265,6 +275,7 @@ const MaintenanceList: React.FC = () => {
                     <Button onClick={applyFilters} variant="outline-warning">Apply</Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
@@ -274,6 +285,7 @@ const MaintenanceList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'serviceDate', label: 'Service Date' },
                                     { value: 'nextServiceDate', label: 'Next Service Date' },
@@ -288,6 +300,7 @@ const MaintenanceList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
@@ -307,6 +320,7 @@ const MaintenanceList: React.FC = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
                 <Modal.Header closeButton>
                     <Modal.Title>Select a Vehicle</Modal.Title>

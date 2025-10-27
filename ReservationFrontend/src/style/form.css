@@ -3,33 +3,18 @@
     min-height: 100%;
     padding-bottom: 180px;
 }
-.form-container {
 
+.form-container {
     background-color: white;
-    width: calc(1200px - 62px);
-    padding: 74px 74px 180px;
-    margin: 0 auto;
+    max-width: 1138px;
+    padding: 40px 74px 100px;
+    margin: 2rem auto;
     position: relative;
     display: flex;
     flex-direction: column;
-    border: 1px solid lightgray;
-}
-
-.form-container>h2 {
-    font-family: 'Times', sans-serif;
-    font-size: 40px;
-    font-weight: 400;
-    color: black;
-    position: relative;
-    justify-content: space-between;
-    margin-bottom: 105px;
-}
-.form-container-title{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-align: center;
-    gap: 30px;
+    border: none;
+    border-radius: 1.2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
 }
 
 .col-form {
@@ -38,29 +23,33 @@
 }
 
 .form-label {
-    font-family: 'Times', sans-serif;
-    font-weight: 400;
-    color: black;
-    font-size: 20px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 16px;
     line-height: 24px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
 }
 .form-label > span{
     font-size: 12px;
     color: red;
     vertical-align: super;
 }
+
 .form-control, .form-select {
-    font-family: 'Times', sans-serif;
     font-size: 16px;
     color: black;
-    max-width: 450px;
     width: 100%;
     height: 51px;
     padding-left: 20px;
-    background-color: whitesmoke;
-    border: none;
-    border-radius: 0;
+    background-color: #f8f9fa; /* Grigio chiaro per input */
+    border: 1px solid #ced4da;
+    border-radius: 0.5rem; /* Angoli arrotondati */
+}
+.form-control:focus, .form-select:focus {
+    background-color: #fff;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    outline: none;
 }
 
 
@@ -69,7 +58,7 @@
 }
 .form-control::placeholder,
 .form-select::placeholder{
-    color: lightgray;
+    color: #adb5bd;
     font-size: 16px;
 }
 
@@ -77,56 +66,62 @@
 .form-select[readonly] {
     pointer-events: none;
     user-select: none;
+    background-color: #e9ecef;
 }
 
 
 textarea.form-control {
-    height: 507px;
-    font-size: 20px;
-    resize: none;
+    height: auto; /* Altezza automatica per 'rows' */
+    font-size: 16px;
+    resize: vertical; /* Permetti resize verticale */
 }
 
-
+/* Bottone del Form (stile primario) */
 .view-button {
-    background-color: gray;
+    background-color: #0d6efd;
     color: white;
     border: none;
-    padding: 10px 20px;
+    padding: 12px 24px;
     font-size: 16px;
+    font-weight: 600;
     cursor: pointer;
-    border-radius: 10px;
+    border-radius: 0.8rem;
     width: 70%;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    transition: all 0.2s ease;
 }
 
 .view-button:hover {
-    background-color: white;
-    color: gray;
-    border: 1px solid gray;
+    background-color: #0b5ed7;
+    color: white;
+    border: none;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.4);
 }
 
 .view-button:active{
-    background-color: gray;
+    background-color: #0a58ca;
     color: white;
     border: none;
+    transform: translateY(0);
 }
 
-
+/* Stili per React-Select (per coerenza) */
 .custom-select__control {
     font-size: 16px;
     color: black;
-    max-width: 450px;
     width: 100%;
-    height: 51px;
-    padding-left: 20px;
-    background-color: whitesmoke;
-    border: none;
-    border-radius: 0;
+    min-height: 51px; /* Usiamo min-height per multi-select */
+    padding-left: 12px; /* Allineato con padding input */
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    border-radius: 0.5rem;
     box-shadow: none;
 }
 
 .custom-select__placeholder {
     font-size: 16px;
-    color: lightgray;
+    color: #adb5bd;
 }
 
 .custom-select__single-value {
@@ -136,17 +131,23 @@ textarea.form-control {
 .custom-select__menu {
     font-size: 16px;
     color: black;
-    background-color: whitesmoke;
-    border-radius: 0;
+    background-color: white;
+    border-radius: 0.5rem;
+    border: 1px solid #ced4da;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
 .custom-select__option {
     color: black;
-    background-color: lightgray;
+    background-color: white;
 }
 
 .custom-select__option--is-focused {
     background-color: #e9ecef;
+}
+.custom-select__option--is-selected {
+    background-color: #0d6efd;
+    color: white;
 }
 
 .custom-select__option:active {
@@ -154,9 +155,154 @@ textarea.form-control {
 }
 
 .form-notice {
-    color: red; /* Un grigio scuro per non essere troppo invadente */
+    color: #dc3545; /* Rosso per avvisi */
     text-align: center;
-    margin-top: -10px; /* Per avvicinarlo al titolo */
+    margin-top: -10px;
     margin-bottom: 20px;
     font-style: italic;
+    font-size: 14px;
+}
+
+/* Stili per InputGroup (per i bottoni di ricerca) */
+.input-group > .form-control {
+    border-top-left-radius: 0.8rem !important;
+    border-bottom-left-radius: 0.8rem !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    height: 48px; /* Altezza standard */
+}
+
+.input-group > .btn {
+    background-color: #0d6efd;
+    color: white;
+    border: 1px solid #0d6efd;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    padding: 0.5rem 1rem;
+    border-top-right-radius: 0.8rem !important;    /* Override bootstrap */
+    border-bottom-right-radius: 0.8rem !important; /* Override bootstrap */
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    height: 48px; /* Altezza standard */
+}
+
+.input-group > .btn:hover {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+}
+
+/* Stili per Form.Check (switch) */
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+.form-check-input:focus {
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.2);
+    border-color: #0d6efd;
+}
+.form-check-label {
+    font-size: 14px;
+    color: #495057;
+    padding-top: 2px;
+}
+
+/* Stili coerenti per altri colori di bottoni */
+.btn-success {
+    border-radius: 0.8rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3);
+    border: none;
+}
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(25, 135, 84, 0.4);
+}
+
+.btn-info {
+    border-radius: 0.8rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(13, 202, 240, 0.3);
+    border: none;
+}
+.btn-info:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(13, 202, 240, 0.4);
+}
+
+.btn-warning {
+    border-radius: 0.8rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+    border: none;
+    color: #000;
+}
+.btn-warning:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(255, 193, 7, 0.4);
+    color: #000;
+}
+
+/* Struttura Titolo del Form */
+.form-container-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 2.5rem; /* Più spazio sotto il titolo */
+    border-bottom: 1px solid #e9ecef; /* Separatore */
+    padding-bottom: 1.5rem;
+}
+.form-title-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.form-title-left h2 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #343a40;
+    margin: 0;
+}
+.form-title-actions {
+    display: flex;
+    gap: 20px;
+}
+
+/* Stili per le Icone del Titolo */
+.back-button, .edit-button, .save-button-icon {
+    font-size: 32px; /* Dimensione icona */
+    color: #6c757d;  /* Colore grigio */
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 5px; /* Aumenta area cliccabile */
+    border-radius: 50%;
+}
+.back-button:hover, .edit-button:hover {
+    color: #0d6efd; /* Colore blu all'hover */
+    background-color: #f0f6ff; /* Sfondo leggero all'hover */
+}
+.save-button-icon:hover {
+    color: #198754; /* Verde per Salva */
+    background-color: #f0fff8;
+}
+.save-button-icon[style*="opacity: 0.5"] {
+    color: #adb5bd;
+    cursor: not-allowed;
+    background-color: transparent;
+}
+
+.delete-button-icon {
+    font-size: 32px;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 5px;
+    border-radius: 50%;
+}
+.delete-button-icon:hover {
+    color: #dc3545;
+    background-color: #fff0f1;
 }

@@ -1,124 +1,204 @@
-.wrapper{
-    width: 100%;
-    min-height: 100%;
-    padding-bottom: 180px;
-}
+/* Contenitore "Card" principale (invariato) */
 .layout-container {
     background-color: white;
-    width: calc(1440px - 50px);
-    padding: 80px 50px 180px;
-    margin: 0 auto;
+    max-width: 1390px;
+    padding: 40px 50px;
+    margin: 2rem auto;
     position: relative;
     display: flex;
     flex-direction: column;
+    border-radius: 1.2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
 }
 .layout-container-title{
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-bottom: 1px solid #e9ecef; /* Separatore pulito */
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.5rem;
 }
-.layout-container-subtitle{
+
+/* NUOVO: Contenitore per i controlli (Ricerca, Filtri) */
+.controls-container {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 20px;
+}
+.search-bar {
+    flex-grow: 1; /* La barra di ricerca occupa lo spazio */
+    max-width: 400px;
+}
+.filter-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 0;
 }
 
-.document-list-item .list-group-item{
-    border-left: none;
-    border-right: none;
-    border-top: none;
-    border-radius: unset;
-    padding: 15px 16px;
-    color: black;
-    font-size: 14px;
-    font-weight: 300;
-    cursor: unset;
-}
-.list-group-item:hover,
-.list-group-item.selected {
-    background-color: whitesmoke;
-    color: black
-}
-.document-list-item .document-list-item-header{
-    background-color: unset;
-    cursor: unset;
-    font-size: 14px;
-    line-height: 24px;
-    color: darkgray;
-}
-
-.add-button{
-    background-color: gray;
+/* Stili dei bottoni (Aggiornati) */
+.add-button {
+    background-color: #0d6efd;
     color: white;
-    border-radius: 0;
+    border-radius: 0.8rem;
     border: none;
     cursor: pointer;
     font-size: 14px;
-    font-weight: 500;
-    margin-top: 20px;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    margin-top: 0;
 }
-
 .add-button:hover{
-    background-color: white;
-    color: gray;
-    border: 1px solid gray;
-}
-
-.add-button:active{
-    background-color: gray;
-    color: white;
-    border: none;
-}
-
-.filter-container{
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    margin-top: 20px;
+    background-color: #0b5ed7;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.4);
 }
 
 .filter-button{
     background-color: white;
-    color: gray;
-    border-radius: 0;
-    border: 1px solid gray;
+    color: #6c757d;
+    border-radius: 0.8rem;
+    border: 1px solid #ced4da;
     cursor: pointer;
     font-size: 14px;
-    font-weight: 500;
-    margin-top: 20px;
+    font-weight: 600;
+    padding: 10px 20px;
+    margin-top: 0;
+}
+.filter-button:hover{
+    background-color: #f8f9fa;
+    color: #212529;
+    transform: translateY(-2px);
 }
 
-.document-list-empty {
-    background-color: whitesmoke;
-    color: grey;
-    font-size: 16px;
-    font-weight: 300;
-    padding: 20px;
-    text-align: center;
-    border: 1px solid lightgrey;
+.table-wrapper {
+    width: 100%;
+    border: 1px solid #dee2e6; /* Bordo attorno alla tabella */
+    border-radius: 0.8rem;
+    overflow: hidden; /* Per arrotondare gli angoli */
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
 }
 
-.document-list-empty .text-center {
-    color: grey;
+.reservation-table {
+    margin-bottom: 0; /* Bootstrap aggiunge un margin che non vogliamo */
 }
 
-.nav-container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
+/* Stile Header Tabella */
+.reservation-table thead th {
+    background-color: #f8f9fa; /* Grigio chiaro per l'header */
+    color: #495057;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #dee2e6;
+    padding: 1rem;
+    vertical-align: middle;
+}
+
+/* Stile Righe Tabella */
+.reservation-table tbody tr {
+    cursor: pointer;
+    background-color: #fff;
+}
+.reservation-table tbody tr:hover {
+    background-color: #fcfcfd;
+    box-shadow: 0 10px 20px 0 rgba(52, 111, 224, 0.12);
     position: relative;
-    height: 50px;
+    z-index: 10;
 }
 
-.nav-container .home-icon {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+.reservation-table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    font-size: 15px;
+    color: #212529;
+    border-top: 1px solid #e9ecef; /* Separatore riga sottile */
 }
 
-.row {
+/* Cella per le azioni (Cestino) */
+.action-cell {
+    text-align: right;
+    width: 80px; /* Larghezza fissa per il bottone */
+}
+
+.delete-button {
+    border-radius: 50%; /* Bottone tondo */
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Stile per lo stato (PENDING_PAYMENT) */
+.status-badge {
+    padding: 4px 10px;
+    border-radius: 1rem;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.status-badge.status-pending_payment {
+    background-color: #fff0c2;
+    color: #7a5a00;
+}
+.status-badge.status-confirmed {
+    background-color: #d1e7dd; /* Verde (Success) */
+    color: #0a3622;
+}
+.status-badge.status-cancelled {
+    background-color: #f8d7da; /* Rosso (Danger) */
+    color: #58151c;
+}
+
+.status-badge.status-in_use {
+    background-color: #cff4fc; /* Blu (Info) */
+    color: #055160;
+}
+.status-badge.status-completed {
+    background-color: #e2e3e5; /* Grigio (Secondary) */
+    color: #41464b;
+}
+
+/* Stato "Lista Vuota" (ora dentro la tabella) */
+.document-list-empty {
+    color: #6c757d;
+    font-size: 16px;
+    font-weight: 400;
+    padding: 40px;
+    text-align: center;
+    border: none; /* Rimuoviamo i bordi, è già dentro la cella */
+}
+
+/* Stili per la Pagina Tracking */
+.tracking-controls-container {
+    display: flex;
+    gap: 30px;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 2rem;
+}
+
+.map-wrapper {
+    height: 65vh;
+    width: 100%;
+    position: relative;
+    border-radius: 0.8rem; /* Angoli arrotondati */
+    overflow: hidden; /* Maschera la mappa */
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+.map-loader {
     display: flex;
     justify-content: center;
-    gap: 20px;
-    flex-wrap: wrap;
+    align-items: center;
+    height: 100%;
+    background-color: rgba(255,255,255,0.7); /* Sfondo semi-trasparente */
+    z-index: 1000; /* Sopra la mappa */
+    position: absolute;
+    width: 100%;
 }

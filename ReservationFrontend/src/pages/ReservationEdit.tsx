@@ -5,6 +5,7 @@ import API from '../service/API.ts';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
 import { LiaCheckCircle } from 'react-icons/lia';
 import '../style/form.css';
+import '../style/list.css';
 import { Form, Row, Col, Spinner, Button, Modal, Table } from 'react-bootstrap';
 import { Reservation, VehicleWithDetails } from '../utils/interfaces.ts';
 
@@ -188,7 +189,7 @@ const ReservationEdit: React.FC = () => {
 
     if (loading || !reservation) {
         return (
-            <div className="text-center mt-5">
+            <div className="layout-container text-center mt-5">
                 <Spinner animation="border" />
                 <p>Loading reservation...</p>
             </div>
@@ -197,15 +198,19 @@ const ReservationEdit: React.FC = () => {
 
     return (
         <div className="form-container">
-            <h2 className="form-container-title">
-                <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
-                Edit Reservation #{reservation.reservationId}
-                <LiaCheckCircle className="save-button-icon" onClick={handleSave} />
-            </h2>
+            <div className="form-container-title">
+                <div className="form-title-left">
+                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
+                    <h2>Edit Reservation #{reservation.reservationId}</h2>
+                </div>
+                <div className="form-title-actions">
+                    <LiaCheckCircle className="save-button-icon" onClick={handleSave} />
+                </div>
+            </div>
 
             <Form>
                 <Row>
-                    <Col md={4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Vehicle</Form.Label>
                             <div className="input-group">
@@ -233,7 +238,9 @@ const ReservationEdit: React.FC = () => {
                                 readOnly
                             />
                         </Form.Group>
+                    </Col>
 
+                    <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Status</Form.Label>
                             <Form.Select
@@ -245,6 +252,7 @@ const ReservationEdit: React.FC = () => {
                                 <option value="COMPLETED">COMPLETED</option>
                             </Form.Select>
                         </Form.Group>
+
                         {reservation.status === 'COMPLETED' && (
                             <Form.Group className="mb-3">
                                 <Form.Label>Detected Damages</Form.Label>
@@ -264,7 +272,7 @@ const ReservationEdit: React.FC = () => {
                                             }}
                                         />
                                     ))}
-                                    D</div>
+                                </div>
                             </Form.Group>
                         )}
                     </Col>
