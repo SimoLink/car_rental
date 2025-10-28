@@ -36,7 +36,7 @@ const VehicleList: React.FC = () => {
     });
 
     const { dbUser, isLoading } = useUser();
-
+    const PAGE_SIZE = 10;
     const userRole = dbUser?.role;
     const canEdit = userRole === "FLEET_MANAGER";
 
@@ -45,15 +45,26 @@ const VehicleList: React.FC = () => {
         const loadData = async() => {
             setTotalPages(1)
             try{
-                const data : VehicleInt[] | undefined = await API.getAllVehicles(currentPage-1,10,filter.carModelId,filter.status,filter.pendingCleaningOrRepairs,sort.key,sort.order);
+                const data : VehicleInt[] | undefined = await API.getAllVehicles(currentPage-1,PAGE_SIZE,filter.carModelId,filter.status,filter.pendingCleaningOrRepairs,sort.key,sort.order);
                 const cars = await API.getAllCarModels(0,100,'','','','','',null,null,'');
-                if(!cars)
-                    return
-                setCarModels(cars)
-                if(!data)
-                    return
-                setVehicles(data);
-                setLoading(false)
+                if(cars) {
+                    setCarModels(cars)
+                }
+
+                if(data && data.length > 0) {
+                    setVehicles(data);
+
+                    if (data.length < PAGE_SIZE) {
+                        setTotalPages(currentPage);
+                    } else {
+                        setTotalPages(currentPage + 1);
+                    }
+
+                } else {
+                    setVehicles([]);
+                    setTotalPages(currentPage);
+                }
+
             }
             catch (error: unknown) {
                 if (error instanceof Error) {
@@ -66,6 +77,9 @@ const VehicleList: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+                setTotalPages(currentPage);
+            } finally {
+                setLoading(false);
             }
 
         }

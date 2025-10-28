@@ -108,7 +108,9 @@ function Vehicle(props: { mode: string; }){
             }
             try {
                 await API.addVehicle(newVehicle);
-                setEdit(false)
+                setEdit(false);
+                toast.success("Vehicle created successfully!");
+                navigate(`/ui/vehicles`);
             }catch (error: unknown) {
                 console.error(error);
 
@@ -136,6 +138,7 @@ function Vehicle(props: { mode: string; }){
             try {
                 await API.updateVehicle(vehicleId as unknown as number, changedVehicle)
                 setEdit(false)
+                toast.success("Vehicle updated successfully!");
             } catch (error: unknown) {
                 console.error(error);
 

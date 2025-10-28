@@ -32,9 +32,10 @@ const MaintenanceList: React.FC = () => {
     const [vehicleSearch, setVehicleSearch] = useState('');
 
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const [showSort, setShowSort] = useState(false);
+    const PAGE_SIZE = 10;
 
     const [sortByOption, setSortByOption] = useState<{value: string, label: string} | null>(null);
     const [sortDirectionOption, setSortDirectionOption] = useState<{value: string, label: string} | null>(null);
@@ -64,7 +65,6 @@ const MaintenanceList: React.FC = () => {
     useEffect(() => {
         setLoading(true);
         const loadData = async () => {
-            setTotalPages(2);
             try {
                 const vehicleIdNum = filter.vehicleId ? parseInt(filter.vehicleId, 10) : null;
                 const fromDateTime = filter.from ? `${filter.from}T00:00:00` : '';
@@ -75,27 +75,34 @@ const MaintenanceList: React.FC = () => {
                     fromDateTime,
                     toDateTime,
                     currentPage - 1,
-                    10,
+                    PAGE_SIZE,
                     sort.sortBy,
                     sort.sortDirection
                 );
 
-                if (data) {
+                if (data && data.length > 0) {
                     setMaintenances(data);
+
+                    if (data.length < PAGE_SIZE) {
+                        setTotalPages(currentPage);
+                    } else {
+                        setTotalPages(currentPage + 1);
+                    }
                 } else {
                     setMaintenances([]);
+                    setTotalPages(currentPage);
                 }
             } catch (error) {
                 console.error("Errore durante il caricamento dei dati:", error);
                 toast.error("Impossibile caricare la lista delle manutenzioni.");
                 setMaintenances([]);
+                setTotalPages(currentPage);
             } finally {
                 setLoading(false);
             }
         };
         void loadData();
     }, [filter, currentPage, sort]);
-
 
     const openVehicleModal = async () => {
         try {

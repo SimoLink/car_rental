@@ -9,10 +9,6 @@ import API from "../service/API.ts";
 import Select from "react-select";
 import { toast } from "react-toastify";
 
-type NewNotePayload = {
-    content: string;
-};
-
 const NoteList: React.FC = () => {
     const [notes, setNotes] = useState<NoteInt[]>([]);
     useNavigate();
@@ -40,7 +36,7 @@ const NoteList: React.FC = () => {
         order: '',
     });
     const [showFilterModal, setShowFilterModal] = useState(false);
-
+    const PAGE_SIZE = 10;
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
@@ -53,28 +49,36 @@ const NoteList: React.FC = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            setTotalPages(2);
             const fromDateTime = filter.from ? `${filter.from}:00` : '';
             const toDateTime = filter.to ? `${filter.to}:59`: '';
             const notesData: NoteInt[] | undefined = await API.getNotes(
                 vehicleId as unknown as number,
                 currentPage - 1,
-                10,
+                PAGE_SIZE,
                 fromDateTime,
                 toDateTime,
                 filter.author,
                 sort.key,
                 sort.order
             );
-            if (notesData) {
+            if (notesData && notesData.length > 0) {
                 setNotes(notesData);
+
+                if (notesData.length < PAGE_SIZE) {
+                    setTotalPages(currentPage);
+                } else {
+                    setTotalPages(currentPage + 1);
+                }
+
             } else {
                 setNotes([]);
+                setTotalPages(currentPage);
             }
         } catch (error) {
             console.error("Error loading data:", error);
             toast.error("Failed to load notes.");
             setNotes([]);
+            setTotalPages(currentPage);
         } finally {
             setLoading(false);
         }
@@ -95,10 +99,14 @@ const NoteList: React.FC = () => {
             return;
         }
         try {
-            const newNotePayload: NewNotePayload = {
-                content: newNoteContent
+            const fullNotePayload: NoteInt = {
+                id: 0,
+                author: 'admin',
+                content: newNoteContent,
+                createdAt: new Date().toISOString()
             };
-            await API.addNote(vehicleId as unknown as number, newNotePayload as NoteInt);
+
+            await API.addNote(vehicleId as unknown as number, fullNotePayload);
 
             await loadData();
             setNewNoteContent('');
@@ -110,7 +118,6 @@ const NoteList: React.FC = () => {
             setShowAddNoteModal(false);
         }
     };
-
 
     const applyFilters = () => {
         if (fromFilter && toFilter && new Date(fromFilter) > new Date(toFilter)) {

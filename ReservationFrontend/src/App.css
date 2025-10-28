@@ -73,3 +73,80 @@ button:hover {
 .form-control:read-only {
     background-color: #f8f9fa;
 }
+
+.app-navbar-dark-custom {
+    background-color: #343a40;
+
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.app-navbar-dark-custom .navbar-brand {
+    font-weight: 700;
+}
+
+.app-navbar-dark-custom .nav-link {
+    font-weight: 500;
+    margin-right: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.app-navbar-dark-custom .nav-link:hover,
+.app-navbar-dark-custom .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.app-navbar-dark-custom .btn-primary {
+    background-color: #0d6efd;
+    color: white;
+    border-radius: 0.8rem;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    transition: all 0.2s ease;
+}
+.app-navbar-dark-custom .btn-primary:hover {
+    background-color: #0b5ed7;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.4);
+}
+
+.app-navbar-dark-custom .btn-outline-light {
+    color: #fff;
+    border-color: #ced4da;
+    border-radius: 0.8rem;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 20px;
+    transition: all 0.2s ease;
+}
+.app-navbar-dark-custom .btn-outline-light:hover {
+    background-color: #fff;
+    color: #343a40; /* Colore dello sfondo navbar */
+    transform: translateY(-2px);
+    border-color: #fff;
+}
+
+.app-navbar-dark-custom .navbar-nav.ms-auto {
+    align-items: center;
+}
+
+.app-navbar-dark-custom .navbar-text {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.app-navbar-dark-custom .profile-icon-link {
+    font-size: 1.75rem;
+    line-height: 1; /* Mantiene l'icona centrata su se stessa */
+    margin-right: 0.5rem;
+    padding-top: 0;
+    padding-bottom: 0;
+}

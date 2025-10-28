@@ -13,13 +13,13 @@ import 'react-toastify/dist/ReactToastify.css';
 import {CarModel, engineTypeOptions, infotainmentOptionsList, transmissionTypeOptions, drivetrainOptions } from '../utils/interfaces.ts';
 import {useUser} from "./UserContext.tsx";
 
-function Model(props: { mode: string; }){
+function Model(props: { mode: string; }) {
 
     const navigate = useNavigate();
 
     const {modelId} = useParams();
 
-    const [edit, setEdit] = useState(props.mode==='add');
+    const [edit, setEdit] = useState(props.mode === 'add');
     const [model, setModel] = useState('');
     const [brand, setBrand] = useState('');
     const [modelYear, setModelYear] = useState(0);
@@ -28,16 +28,17 @@ function Model(props: { mode: string; }){
     const [seatingCapacity, setSeatingCapacity] = useState('1');
     const [luggageCapacity, setLuggageCapacity] = useState('0');
     const [category, setCategory] = useState('');
-    const [engineType, setEngineType] = useState({value: '', label: '' });
-    const [transmissionType, setTransmissionType] = useState({value: '', label: '' });
-    const [drivetrain, setDrivetrain] = useState({value: '', label: '' });
+    const [engineType, setEngineType] = useState({value: '', label: ''});
+    const [transmissionType, setTransmissionType] = useState({value: '', label: ''});
+    const [drivetrain, setDrivetrain] = useState({value: '', label: ''});
     const [motorDisplacement, setMotorDisplacement] = useState('50');
     const [airConditioning, setAirConditioning] = useState({value: false, label: ''});
     const [infotainmentOptions, setInfotainmentOptions] = useState<{ value: string; label: string }[]>([]);
     const [safetyFeatures, setSafetyFeatures] = useState('');
     const [costPerDay, setCostPerDay] = useState('1');
     const [loading, setLoading] = useState(true);
-    const { dbUser, isLoading: isUserLoading } = useUser();
+    const {dbUser, isLoading: isUserLoading} = useUser();
+    const [submitted, setSubmitted] = useState(false);
 
     const userRole = dbUser?.role;
     const canEdit = userRole === "FLEET_MANAGER";
@@ -75,12 +76,12 @@ function Model(props: { mode: string; }){
 
 
     useEffect(() => {
-        const loadData = async() =>{
+        const loadData = async () => {
             setLoading(true);
-            try{
-                if(props.mode==='view'){
+            try {
+                if (props.mode === 'view') {
                     const carModel: CarModel | undefined = await API.getCarModel(modelId as unknown as number);
-                    if(!carModel) return;
+                    if (!carModel) return;
                     setModel(carModel.model);
                     setBrand(carModel.brand);
                     setModelYear(carModel.modelYear);
@@ -93,14 +94,19 @@ function Model(props: { mode: string; }){
                     setTransmissionType({value: carModel.transmissionType, label: carModel.transmissionType});
                     setDrivetrain({value: carModel.drivetrain, label: carModel.drivetrain});
                     setMotorDisplacement(String(carModel.motorDisplacement || 0));
-                    setAirConditioning({value: carModel.airConditioning, label: carModel.airConditioning ? 'Yes' : 'No'});
-                    setInfotainmentOptions(carModel.infotainmentOptions.map((option) => ({value: option, label: option})));
+                    setAirConditioning({
+                        value: carModel.airConditioning,
+                        label: carModel.airConditioning ? 'Yes' : 'No'
+                    });
+                    setInfotainmentOptions(carModel.infotainmentOptions.map((option) => ({
+                        value: option,
+                        label: option
+                    })));
                     setSafetyFeatures(carModel.safetyFeatures.join(','));
                     setCostPerDay(String(carModel.costPerDay));
                 }
                 setLoading(false)
-            }
-            catch (error: any) {
+            } catch (error: any) {
                 console.error(error);
                 toast.error(`Error: ${error.message}\nCode: ${error.status}`);
             }
@@ -113,6 +119,7 @@ function Model(props: { mode: string; }){
     }
 
     const handleSubmit = () => {
+        setSubmitted(true);
         if (isFormInvalid) {
             toast.error('Please fix all errors before submitting.');
             return;
@@ -136,27 +143,27 @@ function Model(props: { mode: string; }){
             safetyFeatures: safetyFeatures.split(','),
             costPerDay: Number(costPerDay)
         }
-        if(props.mode==='add'){
+        if (props.mode === 'add') {
             API.addCarModel(newCarModel)
                 .then(() => {
                     toast.success('Car Model added successfully');
+                    navigate(`/ui/models`);
                 })
                 .catch((error: any) => {
                     console.error(error);
                     toast.error(`Error: ${error.message}\nCode: ${error.status}`);
                 });
-        }else if(props.mode==='view'){
+        } else if (props.mode === 'view') {
             API.updateCarModel(modelId as unknown as number, newCarModel)
                 .then(() => {
                     toast.success('Car Model updated successfully');
+                    setEdit(false);
                 })
                 .catch((error: any) => {
                     console.error(error);
                     toast.error(`Error: ${error.message}\nCode: ${error.status}`);
                 });
         }
-
-        setEdit(false);
     };
 
     const handleNumericChange = (setter: React.Dispatch<React.SetStateAction<string>>, value: string) => {
@@ -185,33 +192,34 @@ function Model(props: { mode: string; }){
     if (isUserLoading) {
         return (
             <div className="layout-container text-center mt-5">
-                <Spinner animation="border" />
+                <Spinner animation="border"/>
                 <p>Loading user permissions...</p>
             </div>
         );
     }
 
-    return(
+    return (
         <div className='form-container'>
             <div className='form-container-title'>
                 <div className='form-title-left'>
-                    <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
-                    <h2>{props.mode==='view' ? model : 'New Model'}</h2>
+                    <HiArrowUturnLeft className='back-button' data-testid='back' onClick={() => navigate(-1)}/>
+                    <h2>{props.mode === 'view' ? model : 'New Model'}</h2>
                 </div>
                 <div className='form-title-actions'>
                     {(props.mode === 'view' && !edit && !loading && canEdit) &&
-                        <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>
+                        <PiNotePencilThin className='edit-button' data-testid="edit"
+                                          onClick={() => handleEditChange()}/>
                     }
                     {(props.mode === 'add' || edit && !loading) && <LiaCheckCircle
                         className='save-button-icon'
                         data-testid="save"
                         onClick={() => !loading && handleSubmit()}
-                        style={{ opacity: isFormInvalid ? 0.5 : 1, pointerEvents: isFormInvalid ? 'none' : 'auto' }}/>
+                        style={{opacity: isFormInvalid ? 0.5 : 1, pointerEvents: isFormInvalid ? 'none' : 'auto'}}/>
                     }
                 </div>
             </div>
 
-            {(!loading || props.mode==='add')  && <Form>
+            {(!loading || props.mode === 'add') && <Form>
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3" controlId="formBrand">
@@ -222,7 +230,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={brand}
                                 onChange={e => setBrand(e.target.value)}
-                                isInvalid={brand.trim() === ''}
+                                isInvalid={submitted && brand.trim() === ''}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -237,7 +245,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={model}
                                 onChange={e => setModel(e.target.value)}
-                                isInvalid={model.trim() === ''}
+                                isInvalid={submitted && model.trim() === ''}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -250,7 +258,7 @@ function Model(props: { mode: string; }){
                                 value={modelYear}
                                 disabled={props.mode === 'view' && !edit}
                                 onChange={e => setModelYear(parseInt(e.target.value))}
-                                isInvalid={modelYear < 1900 || modelYear > new Date().getFullYear()}
+                                isInvalid={submitted && (modelYear < 1900 || modelYear > new Date().getFullYear())}
                                 required
                             >
                                 <option value="">Select Year</option>
@@ -270,7 +278,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={segment}
                                 onChange={e => setSegment(e.target.value)}
-                                isInvalid={segment.trim().length < 1 || segment.trim().length > 50}
+                                isInvalid={submitted && (segment.trim().length < 1 || segment.trim().length > 50)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -285,7 +293,7 @@ function Model(props: { mode: string; }){
                                 value={numberOfDoors}
                                 readOnly={props.mode === 'view' && !edit}
                                 onChange={e => handleNumericChange(setNumberOfDoors, e.target.value)}
-                                isInvalid={isFieldInvalid(numberOfDoors, 2, 6)}
+                                isInvalid={submitted && isFieldInvalid(numberOfDoors, 2, 6)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -301,7 +309,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={seatingCapacity}
                                 onChange={e => handleNumericChange(setSeatingCapacity, e.target.value)}
-                                isInvalid={isFieldInvalid(seatingCapacity, 1, 10)}
+                                isInvalid={submitted && isFieldInvalid(seatingCapacity, 1, 10)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -317,7 +325,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={luggageCapacity}
                                 onChange={e => handleNumericChange(setLuggageCapacity, e.target.value)}
-                                isInvalid={isFieldInvalid(luggageCapacity, 0, 1000)}
+                                isInvalid={submitted && isFieldInvalid(luggageCapacity, 0, 1000)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -332,7 +340,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={category}
                                 onChange={e => setCategory(e.target.value)}
-                                isInvalid={category.trim().length < 2 || category.trim().length > 50}
+                                isInvalid={submitted && (category.trim().length < 2 || category.trim().length > 50)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -349,17 +357,17 @@ function Model(props: { mode: string; }){
                                 value={engineType}
                                 options={engineTypeOptions}
                                 placeholder="Select Engine Type"
-                                onChange={option => setEngineType(option ?? { value: '', label: '' })}
+                                onChange={option => setEngineType(option ?? {value: '', label: ''})}
                                 isDisabled={!edit && props.mode !== 'add'}
                                 styles={{
                                     control: base => ({
                                         ...base,
-                                        borderColor: engineType.value === '' ? 'red' : base.borderColor
+                                        borderColor: submitted && engineType.value === '' ? 'red' : base.borderColor
                                     })
                                 }}
                             />
-                            {engineType.value === '' &&
-                                <div className="invalid-feedback" style={{ display: "block" }}>Required</div>}
+                            {submitted && engineType.value === '' &&
+                                <div className="invalid-feedback" style={{display: "block"}}>Required</div>}
                         </Form.Group>
                         <Form.Group className="mb-3" controlId="formTransmissionType">
                             <Form.Label>Transmission Type</Form.Label>
@@ -373,12 +381,12 @@ function Model(props: { mode: string; }){
                                 styles={{
                                     control: base => ({
                                         ...base,
-                                        borderColor: transmissionType.value === '' ? 'red' : base.borderColor
+                                        borderColor: submitted && transmissionType.value === '' ? 'red' : base.borderColor
                                     })
                                 }}
                             />
-                            {transmissionType.value === '' &&
-                                <div className="invalid-feedback" style={{ display: "block" }}>
+                            {submitted && transmissionType.value === '' &&
+                                <div className="invalid-feedback" style={{display: "block"}}>
                                     Transmission Type required
                                 </div>
                             }
@@ -395,12 +403,12 @@ function Model(props: { mode: string; }){
                                 styles={{
                                     control: base => ({
                                         ...base,
-                                        borderColor: drivetrain.value === '' ? 'red' : base.borderColor
+                                        borderColor: submitted && drivetrain.value === '' ? 'red' : base.borderColor
                                     })
                                 }}
                             />
-                            {drivetrain.value === '' && (
-                                <div className="invalid-feedback" style={{ display: "block" }}>
+                            {submitted && drivetrain.value === '' && (
+                                <div className="invalid-feedback" style={{display: "block"}}>
                                     Drivetrain required
                                 </div>
                             )}
@@ -414,7 +422,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={motorDisplacement}
                                 onChange={e => handleNumericChange(setMotorDisplacement, e.target.value)}
-                                isInvalid={isFieldInvalid(motorDisplacement, 50, 9999)}
+                                isInvalid={submitted && isFieldInvalid(motorDisplacement, 50, 9999)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">
@@ -427,8 +435,8 @@ function Model(props: { mode: string; }){
                                 classNamePrefix="custom-select"
                                 value={airConditioning}
                                 options={[
-                                    { value: true, label: 'Yes' },
-                                    { value: false, label: 'No' }
+                                    {value: true, label: 'Yes'},
+                                    {value: false, label: 'No'}
                                 ]}
                                 placeholder="Air Conditioning"
                                 onChange={handleAirConditioningChange}
@@ -436,14 +444,14 @@ function Model(props: { mode: string; }){
                                 styles={{
                                     control: base => ({
                                         ...base,
-                                        borderColor: airConditioning.value !== true && airConditioning.value !== false
+                                        borderColor: submitted && (airConditioning.value !== true && airConditioning.value !== false)
                                             ? 'red'
                                             : base.borderColor
                                     })
                                 }}
                             />
-                            {(airConditioning.value !== true && airConditioning.value !== false) && (
-                                <div className="invalid-feedback" style={{ display: "block" }}>
+                            {submitted && (airConditioning.value !== true && airConditioning.value !== false) && (
+                                <div className="invalid-feedback" style={{display: "block"}}>
                                     Select if air conditioning is present
                                 </div>
                             )}
@@ -461,12 +469,13 @@ function Model(props: { mode: string; }){
                                 styles={{
                                     control: base => ({
                                         ...base,
-                                        borderColor: infotainmentOptions.length === 0 ? 'red' : base.borderColor
+                                        borderColor: submitted && infotainmentOptions.length === 0 ? 'red' : base.borderColor
                                     })
                                 }}
                             />
-                            {infotainmentOptions.length === 0 &&
-                                <div className="invalid-feedback" style={{ display: "block" }}>Select at least one option</div>}
+                            {submitted && infotainmentOptions.length === 0 &&
+                                <div className="invalid-feedback" style={{display: "block"}}>Select at least one
+                                    option</div>}
                         </Form.Group>
                         <Form.Group className="mb-3" controlId="formSafetyFeatures">
                             <Form.Label>Safety Features</Form.Label>
@@ -476,7 +485,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={safetyFeatures}
                                 onChange={e => setSafetyFeatures(e.target.value)}
-                                isInvalid={safetyFeatures.length > 100}
+                                isInvalid={submitted && safetyFeatures.length > 100}
                             />
                             <Form.Control.Feedback type="invalid">
                                 Insert safety features (max 100 chars)
@@ -491,7 +500,7 @@ function Model(props: { mode: string; }){
                                 readOnly={props.mode === 'view' && !edit}
                                 value={costPerDay}
                                 onChange={e => handleNumericChange(setCostPerDay, e.target.value)}
-                                isInvalid={isFieldInvalid(costPerDay, 1, 10000)}
+                                isInvalid={submitted && isFieldInvalid(costPerDay, 1, 10000)}
                                 required
                             />
                             <Form.Control.Feedback type="invalid">

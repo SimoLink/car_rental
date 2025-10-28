@@ -113,12 +113,13 @@ textarea.form-control {
     font-size: 16px;
     color: black;
     width: 100%;
-    min-height: 51px;
-    padding-left: 12px;
+    height: 51px;
+    padding-left: 20px;
     background-color: #f8f9fa;
     border: 1px solid #ced4da;
     border-radius: 0.5rem;
     box-shadow: none;
+    align-items: center;
 }
 
 .custom-select__placeholder {
@@ -207,42 +208,36 @@ textarea.form-control {
     border-color: #0d6efd;
 }
 
-/* 1. TESTO CHECKBOX PIU' GRANDE */
 .form-check-label {
-    font-size: 16px; /* Aumentato da 14px */
+    font-size: 16px;
     color: #495057;
     padding-top: 0; /* Allineamento verticale */
 }
 
-/* FIX LAYOUT CHECKBOX DANNI */
 .damage-options-container {
     display: flex;
     flex-direction: column;
-    /* 2. CENTRATURA E SPAZIATURA */
-    align-items: flex-start; /* Allinea a sinistra ma nel contesto flex */
-    padding-left: 2rem; /* Aggiunge un po' di indentazione */
-    padding-top: 0.5rem; /* Spazio dall'etichetta "Report Damages" */
-    gap: 0.75rem; /* Aumenta lo spazio verticale tra gli item */
+    align-items: flex-start;
+    padding-left: 2rem;
+    padding-top: 0.5rem;
+    gap: 0.75rem;
 }
 
 .damage-options-container .form-check {
     display: flex;
     align-items: center;
-    gap: 0.75rem; /* Spazio tra box e label aumentato */
-    padding-left: 0; /* Resetta il padding di Bootstrap */
+    gap: 0.75rem;
+    padding-left: 0;
 }
 
 .damage-options-container .form-check .form-check-input {
-    position: static; /* Rimuove pos. assoluto */
-    margin-left: 0; /* Resetta il margine */
-    float: none; /* Rimuove il float (vecchio bootstrap) */
-    /* Aumenta la dimensione del box per matchare il testo */
+    position: static;
+    margin-left: 0;
+    float: none;
     height: 1.2em;
     width: 1.2em;
 }
 
-
-/* Stili coerenti per altri colori di bottoni */
 .btn-success {
     border-radius: 0.8rem;
     font-weight: 600;

@@ -43,7 +43,7 @@ const ReservationList: React.FC = () => {
     const [allVehicles, setAllVehicles] = useState<VehicleInt[]>([]);
     const [vehicleSearch, setVehicleSearch] = useState('');
     const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
-
+    const PAGE_SIZE = 10;
     const userRole = dbUser?.role;
     const canDelete = userRole === "STAFF" || userRole === "MANAGER" || userRole === "CUSTOMER";
     const canCreate = userRole === "STAFF" || userRole === "CUSTOMER";
@@ -114,16 +114,29 @@ const ReservationList: React.FC = () => {
                 const effectiveUserId = isManagerOrStaff ? userId : dbUser?.id;
 
                 const data = await API.getAllReservations(
-                    currentPage - 1, 10, sortBy, sortDirection, effectiveUserId, vehicleId, formattedStartDate, formattedEndDate
+                    currentPage - 1,
+                    PAGE_SIZE,
+                    sortBy,
+                    sortDirection,
+                    effectiveUserId,
+                    vehicleId,
+                    formattedStartDate,
+                    formattedEndDate
                 );
-                if (!data) {
-                    setReservations([]);
-                    setTotalPages(1);
-                    return;
-                }
-                setReservations(data);
 
-                setTotalPages(2);
+                if (data && data.length > 0) {
+                    setReservations(data);
+
+                    if (data.length < PAGE_SIZE) {
+                        setTotalPages(currentPage);
+                    } else {
+                        setTotalPages(currentPage + 1);
+                    }
+
+                } else {
+                    setReservations([]);
+                    setTotalPages(currentPage);
+                }
             } catch (error: unknown) {
                 if (error instanceof Error) {
                     console.error(error);
@@ -136,7 +149,7 @@ const ReservationList: React.FC = () => {
                     toast.error('An unknown error occurred.');
                 }
                 setReservations([]);
-                setTotalPages(1);
+                setTotalPages(currentPage);
             } finally {
                 setLoading(false);
             }
@@ -144,7 +157,6 @@ const ReservationList: React.FC = () => {
 
         void fetchReservations();
     }, [currentPage, userId, vehicleId, isUserLoading, sortBy, sortDirection, startDate, endDate, isManagerOrStaff, dbUser?.id]);
-
 
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) setKeySort(selectedOption);

@@ -15,7 +15,7 @@ const ModelList: React.FC = () => {
     const [carModels, setCarModels] = useState<CarModel[]>([]);
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const [show, setShow] = useState(false);
     const [brand, setBrand] = useState('');
@@ -32,6 +32,7 @@ const ModelList: React.FC = () => {
     const [filter,setFilter] = useState<{brand: string,model:string,segment:string,engineType: string,transmissionType:string,minCostPerDay: number | null,maxCostPerDay: number | null}>
     ({brand: '',model:'',segment:'',engineType: '',transmissionType:'',minCostPerDay: null,maxCostPerDay: null});
     const { dbUser, isLoading } = useUser();
+    const PAGE_SIZE = 10;
 
     const userRole = dbUser?.role;
     const canEdit = userRole === "FLEET_MANAGER";
@@ -69,7 +70,11 @@ const ModelList: React.FC = () => {
                 if(!data)
                     return;
                 setCarModels(data);
-                setTotalPages(2);
+                if (data.length < PAGE_SIZE) {
+                    setTotalPages(currentPage);
+                } else {
+                    setTotalPages(currentPage + 1);
+                }
                 setLoading(false)
             }
             catch (error: unknown) {

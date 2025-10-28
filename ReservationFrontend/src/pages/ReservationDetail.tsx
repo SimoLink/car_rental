@@ -142,7 +142,7 @@ const ReservationDetail: React.FC = () => {
         <div className="form-container">
             <div className="form-container-title">
                 <div className="form-title-left">
-                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)}/>
+                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(`/ui/reservations/`)}/>
                     <h2>Reservation #{reservation.reservationId}</h2>
                 </div>
                 <div className="form-title-actions">

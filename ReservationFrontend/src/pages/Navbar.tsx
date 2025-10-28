@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useUser } from "./UserContext.tsx";
+import 'bootstrap-icons/font/bootstrap-icons.css';
 
 const API_GATEWAY = "http://localhost:8084";
 
@@ -8,7 +9,7 @@ const Navbar = () => {
 
     if (isLoading) {
         return (
-            <nav className="navbar navbar-expand navbar-dark bg-dark fixed-top w-100">
+            <nav className="navbar navbar-expand navbar-dark fixed-top w-100 app-navbar-dark-custom">
                 <div className="container-fluid">
                     <Link className="navbar-brand" to="/">Homepage</Link>
                 </div>
@@ -17,6 +18,10 @@ const Navbar = () => {
     }
 
     const preferredUsername = keycloakUser?.principal?.attributes?.preferred_username;
+
+    const displayName = (dbUser?.name && dbUser.name.trim() !== '')
+        ? dbUser.name
+        : (preferredUsername ?? dbUser?.email ?? "User");
 
     const userRole = dbUser?.role;
     const isManager = userRole === "MANAGER";
@@ -35,37 +40,38 @@ const Navbar = () => {
     const isLoggedIn = !!keycloakUser && !!dbUser;
 
     return (
-        <nav className="navbar navbar-expand navbar-dark bg-dark fixed-top w-100">
+        <nav className="navbar navbar-expand navbar-dark fixed-top w-100 app-navbar-dark-custom">
             <div className="container-fluid">
-                <Link className="navbar-brand" to="/ui/">Homepage</Link>
+                <NavLink className="navbar-brand" to="/ui/" end>Homepage</NavLink>
+
                 <div className="collapse navbar-collapse" id="navbarNav">
                     <ul className="navbar-nav me-auto">
                         <li className="nav-item">
-                            <Link className="nav-link" to="/ui/models">Models</Link>
+                            <NavLink className="nav-link" to="/ui/models">Models</NavLink>
                         </li>
                         {(isManager || isStaff || isFleet) && (
                             <li className="nav-item">
-                                <Link className="nav-link" to="/ui/vehicles">Vehicles</Link>
+                                <NavLink className="nav-link" to="/ui/vehicles">Vehicles</NavLink>
                             </li>
                         )}
                         {(isManager || isStaff || isFleet) && (
                             <li className="nav-item">
-                                <Link className="nav-link" to="/ui/tracking">Tracking</Link>
+                                <NavLink className="nav-link" to="/ui/tracking">Tracking</NavLink>
                             </li>
                         )}
                         {(isManager || isStaff || isCustomer) && (
                             <li className="nav-item">
-                                <Link className="nav-link" to="/ui/reservations">Reservations</Link>
+                                <NavLink className="nav-link" to="/ui/reservations">Reservations</NavLink>
                             </li>
                         )}
                         {isManager && (
                             <li className="nav-item">
-                                <Link className="nav-link" to="/ui/users">Users</Link>
+                                <NavLink className="nav-link" to="/ui/users">Users</NavLink>
                             </li>
                         )}
                         {(isManager || isStaff || isFleet) && (
                             <li className="nav-item">
-                                <Link className="nav-link" to="/ui/maintenance">Maintenances</Link>
+                                <NavLink className="nav-link" to="/ui/maintenance">Maintenances</NavLink>
                             </li>
                         )}
                     </ul>
@@ -73,10 +79,13 @@ const Navbar = () => {
                         {isLoggedIn ? (
                             <>
                                 <li className="nav-item">
-                                    <Link className="nav-link" to={`/ui/users/${dbUser.id}`}>Profile</Link>                                </li>
+                                    <NavLink className="nav-link profile-icon-link" to={`/ui/users/${dbUser.id}`}>
+                                        <i className="bi bi-person-circle"></i>
+                                    </NavLink>
+                                </li>
                                 <li className="nav-item">
                                     <span className="navbar-text text-light me-2">
-                                        Welcome, {preferredUsername ?? dbUser?.email ?? "User"}!
+                                        {displayName}
                                     </span>
                                 </li>
                                 <li className="nav-item">
@@ -87,7 +96,7 @@ const Navbar = () => {
                             </>
                         ) : (
                             <li className="nav-item">
-                                <button className="btn btn-outline-light" onClick={handleLogin}>
+                                <button className="btn btn-primary" onClick={handleLogin}>
                                     Login
                                 </button>
                             </li>

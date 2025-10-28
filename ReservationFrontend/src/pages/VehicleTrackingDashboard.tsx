@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LatLngExpression } from 'leaflet';
-import { Button, Form, Row, Col, Spinner, InputGroup } from 'react-bootstrap';
+import { Button, Form, Row, Col, Spinner, InputGroup, Modal, Table } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import API from '../service/API';
-import { Coordinate } from '../utils/interfaces';
+import { Coordinate, VehicleInt } from '../utils/interfaces';
 
 import '../style/list.css';
 import '../style/form.css';
@@ -29,11 +29,16 @@ const VehicleTrackingDashboard: React.FC = () => {
     const [mapCenter, setMapCenter] = useState<LatLngExpression>([45.0703, 7.6869]);
     const [mapZoom, ] = useState(12);
 
-    const [vehicleIdInput, setVehicleIdInput] = useState('');
     const [showAllCoords, setShowAllCoords] = useState(false);
     const [reservationIdInput, setReservationIdInput] = useState('');
 
     const [path, setPath] = useState<LatLngExpression[]>([]);
+
+    const [vehicleId, setVehicleId] = useState<number | null>(null);
+    const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
+    const [showVehicleModal, setShowVehicleModal] = useState(false);
+    const [allVehicles, setAllVehicles] = useState<VehicleInt[]>([]);
+    const [vehicleSearch, setVehicleSearch] = useState('');
 
     const fetchLatestForAllVehicles = async () => {
         setLoading(true);
@@ -58,10 +63,24 @@ const VehicleTrackingDashboard: React.FC = () => {
         void fetchLatestForAllVehicles();
     }, []);
 
+    const openVehicleModal = async () => {
+        try {
+            const vehicles = await API.getAllVehicles(0, 100, null, '', '', 'licensePlate', 'ASC');
+            if (vehicles) {
+                setAllVehicles(vehicles);
+            } else {
+                setAllVehicles([]);
+            }
+            setShowVehicleModal(true);
+        } catch (error) {
+            console.error("Failed to load vehicles:", error);
+            toast.error("Failed to load vehicle list.");
+        }
+    };
+
     const handleVehicleSearch = async () => {
-        const vehicleId = parseInt(vehicleIdInput, 10);
-        if (isNaN(vehicleId)) {
-            toast.warn("Please enter a valid Vehicle ID.");
+        if (vehicleId === null) {
+            toast.warn("Please select a Vehicle.");
             return;
         }
         setLoading(true);
@@ -108,7 +127,8 @@ const VehicleTrackingDashboard: React.FC = () => {
             return;
         }
         setLoading(true);
-        setVehicleIdInput('');
+        setVehicleId(null);
+        setSelectedVehicleIdentifier('');
 
         try {
             const data = await API.getAllCoordinatesByReservation(reservationId);
@@ -131,8 +151,14 @@ const VehicleTrackingDashboard: React.FC = () => {
         }
     };
 
+    const handleClearVehicle = () => {
+        setVehicleId(null);
+        setSelectedVehicleIdentifier('');
+    };
+
     const handleReset = () => {
-        setVehicleIdInput('');
+        setVehicleId(null);
+        setSelectedVehicleIdentifier('');
         setReservationIdInput('');
         setShowAllCoords(false);
         void fetchLatestForAllVehicles();
@@ -147,26 +173,63 @@ const VehicleTrackingDashboard: React.FC = () => {
 
             <div className="tracking-controls-container">
                 <Row className="w-100 justify-content-center">
+
                     <Col md={5}>
                         <Form.Group>
                             <Form.Label className="form-label">Search by Vehicle</Form.Label>
+
                             <InputGroup>
                                 <Form.Control
-                                    type="number"
-                                    placeholder="Enter Vehicle ID"
-                                    value={vehicleIdInput}
-                                    onChange={(e) => setVehicleIdInput(e.target.value)}
+                                    type="text"
+                                    placeholder="Select a vehicle"
+                                    value={selectedVehicleIdentifier}
+                                    readOnly
+                                    onClick={vehicleId === null ? openVehicleModal : undefined}
+                                    style={vehicleId === null ? { cursor: 'pointer' } : { cursor: 'default' }}
                                 />
-                                <Button variant="primary" onClick={handleVehicleSearch}>Search</Button>
+
+                                {vehicleId === null ? (
+                                    <Button variant="success" onClick={openVehicleModal}
+                                            style={{
+                                                backgroundColor: '#198754',
+                                                borderColor: '#198754',
+                                                color: 'white'
+                                            }}
+                                    >
+                                        Select
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleVehicleSearch}
+                                    >
+                                        Search
+                                    </Button>
+                                )}
                             </InputGroup>
-                            <Form.Check
-                                type="switch"
-                                id="all-coords-switch"
-                                label="Show full history"
-                                className="mt-2 d-inline-block"
-                                checked={showAllCoords}
-                                onChange={(e) => setShowAllCoords(e.target.checked)}
-                            />
+
+                            <div className="d-flex justify-content-between align-items-center mt-2">
+                                <Form.Check
+                                    type="switch"
+                                    id="all-coords-switch"
+                                    label="Show full history"
+                                    className="mb-0"
+                                    checked={showAllCoords}
+                                    onChange={(e) => setShowAllCoords(e.target.checked)}
+                                    disabled={vehicleId === null}
+                                />
+
+                                {vehicleId !== null && (
+                                    <Button
+                                        variant="link"
+                                        onClick={handleClearVehicle}
+                                        className="p-0"
+                                        style={{ textDecoration: 'none' }}
+                                    >
+                                        Clear selection
+                                    </Button>
+                                )}
+                            </div>
                         </Form.Group>
                     </Col>
 
@@ -216,6 +279,63 @@ const VehicleTrackingDashboard: React.FC = () => {
                     {path.length > 0 && <Polyline pathOptions={{ color: 'blue' }} positions={path} />}
                 </MapContainer>
             </div>
+
+            <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title>Select a Vehicle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Form.Group className="mb-3">
+                        <Form.Control
+                            type="text"
+                            placeholder="Search by license plate or model..."
+                            value={vehicleSearch}
+                            onChange={e => setVehicleSearch(e.target.value)}
+                            autoFocus
+                        />
+                    </Form.Group>
+                    <Table striped bordered hover responsive>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>License Plate</th>
+                            <th>Model</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {allVehicles && allVehicles
+                            .filter(v =>
+                                v.licensePlate.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                v.carModel.toLowerCase().includes(vehicleSearch.toLowerCase())
+                            )
+                            .map(vehicle => (
+                                <tr key={vehicle.vehicleId}>
+                                    <td>{vehicle.vehicleId}</td>
+                                    <td>{vehicle.licensePlate}</td>
+                                    <td>{vehicle.carModel}</td>
+                                    <td>{vehicle.status}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setVehicleId(vehicle.vehicleId);
+                                                setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                                                setShowVehicleModal(false);
+                                                setVehicleSearch('');
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </Table>
+                </Modal.Body>
+            </Modal>
         </div>
     );
 };
