@@ -356,7 +356,7 @@ class ReservationService(
 
 
     @Transactional
-    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate) {
+    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate, kmDriven: Int) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
 
@@ -364,6 +364,10 @@ class ReservationService(
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
 
+        val vehicle = vehicleRepository.lockVehicleById(reservation.vehicle.vehicleId)
+            ?: throw NoSuchElementException("Vehicle with id ${reservation.vehicle.vehicleId} not found")
+        vehicle.kilometresTravelled += kmDriven
+        vehicleRepository.save(vehicle)
         reservation.status = ReservationStatus.COMPLETED.name
         reservation.returnDate = returnDate
 
@@ -388,7 +392,8 @@ class ReservationService(
 
         val payload= OutBoxReturnDTO(
             reservationId = reservationId,
-            returnDate = returnDate.toString()
+            returnDate = returnDate.toString(),
+            kmDriven = kmDriven
         )
 
         outboxService.createOutboxEvent(

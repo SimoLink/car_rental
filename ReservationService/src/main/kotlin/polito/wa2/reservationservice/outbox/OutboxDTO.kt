@@ -31,7 +31,8 @@ data class OutBoxCancellationDTO(
 @Serializable
 data class OutBoxReturnDTO(
     val reservationId: Long,
-    val returnDate: String
+    val returnDate: String,
+    val kmDriven: Int
 )
 
 @Serializable

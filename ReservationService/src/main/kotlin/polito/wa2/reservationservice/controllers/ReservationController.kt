@@ -254,7 +254,8 @@ class ReservationController(private val reservationService: ReservationService) 
         reservationService.returnReservation(
             reservationId,
             payload.damage.toTypedArray(),
-            payload.returnDate
+            payload.returnDate,
+            payload.kmDriven
         )
     }
 
