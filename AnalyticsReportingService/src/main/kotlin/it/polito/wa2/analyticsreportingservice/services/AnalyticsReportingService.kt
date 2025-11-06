@@ -2,6 +2,7 @@ package it.polito.wa2.analyticsreportingservice.services
 
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
+import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -14,7 +15,7 @@ interface AnalyticsReportingService {
                                category: String, engineType: String,
                                transmissionType: String, costPerDay: Double,
                                vin: String)
-    fun returnReservationEvent(reservationId: Long, returnDate: LocalDate)
+    fun returnReservationEvent(reservationId: Long, returnDate: LocalDate, kmDriven: Int)
     fun getReservationsWithFilters(
         airConditioning: Boolean?,
         usb: Boolean?,
@@ -39,5 +40,7 @@ interface AnalyticsReportingService {
     fun getStatusStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
     fun getUpdateReservationStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
     fun getReturnDateStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+    fun getKmDrivenBySegment(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
     fun getStatistics(startDate: LocalDateTime, endDate: LocalDateTime): Map<String, List<StatisticsDTO>>
+    fun getVehicleUsage(startDate: LocalDateTime, endDate: LocalDateTime):  Map<String, UsageDTO>
 }

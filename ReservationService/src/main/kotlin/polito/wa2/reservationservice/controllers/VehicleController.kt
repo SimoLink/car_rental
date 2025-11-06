@@ -17,6 +17,7 @@ import polito.wa2.reservationservice.services.VehicleService
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.springframework.security.access.prepost.PreAuthorize // Import for @PreAuthorize
+import polito.wa2.reservationservice.externals.AnalyticsDTO
 
 @RestController
 @RequestMapping("/api/v1/vehicles")
@@ -34,7 +35,7 @@ class VehicleController(
     @ApiResponse(responseCode = "400", description = "Invalid sort or filter parameters")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'CUSTOMER', 'ANALYTICS_ROLE')") // Staff, Fleet Managers, and Managers can view all vehicles
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'CUSTOMER')") // Staff, Fleet Managers, and Managers can view all vehicles
     fun getVehicles(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
@@ -57,6 +58,19 @@ class VehicleController(
             Sort.by(Sort.Order(Sort.Direction.valueOf(sortDirection.uppercase()), sortBy))
         )
         return vehicleService.getAllVehicles(pageable, status, carModelId, pendingCleaningOrRepairs)
+    }
+
+
+    @Operation(
+        summary = "Get all vehicles for analytics",
+        description = "Retrieve all vehicles for analytics"
+    )
+    @ApiResponse(responseCode = "200", description = "Vehicles retrieved successfully")
+    @ApiResponse(responseCode = "500", description = "Internal server error")
+    @GetMapping("/analytics")
+    @PreAuthorize("hasAnyRole('ANALYTICS_ROLE')")
+    fun getVehiclesAnalytics(): List<AnalyticsDTO> {
+        return vehicleService.getVehiclesAnalytics()
     }
 
     @Operation(

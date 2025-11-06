@@ -21,6 +21,8 @@ import polito.wa2.reservationservice.dto.toDTO
 import polito.wa2.reservationservice.dto.toEntity
 import polito.wa2.reservationservice.entities.Vehicle
 import polito.wa2.reservationservice.entities.enums.VehicleStatus
+import polito.wa2.reservationservice.externals.AnalyticsDTO
+import polito.wa2.reservationservice.externals.toAnalyticsDTO
 import polito.wa2.reservationservice.repositories.CarModelRepository
 import polito.wa2.reservationservice.repositories.ReservationRepository
 import polito.wa2.reservationservice.repositories.VehicleRepository
@@ -53,6 +55,11 @@ class VehicleService(
         println("Total vehicles found: ${vehiclesPage.totalElements}")
 
         return vehiclesPage.content.map { it.toDTO() }
+    }
+
+    fun getVehiclesAnalytics(): List<AnalyticsDTO> {
+        val vehicles = vehicleRepo.findAll()
+        return vehicles.map { it.toAnalyticsDTO() }
     }
 
 

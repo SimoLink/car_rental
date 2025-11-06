@@ -64,5 +64,8 @@ class AnalyticsReportingEntity(
     var price: Double,
 
     @Column(name="changed_car")
-    val changedCar: Boolean = false
+    val changedCar: Boolean = false,
+
+    @Column(name="km_driven")
+    val kmDriven: Int?
 )

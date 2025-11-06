@@ -1,11 +1,13 @@
 package it.polito.wa2.analyticsreportingservice.repositories
 
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
+import it.polito.wa2.analyticsreportingservice.dto.VehicleUsageDTO
 import it.polito.wa2.analyticsreportingservice.entities.AnalyticsReportingEntity
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.time.Duration
 import java.time.LocalDateTime
 
 @Repository
@@ -131,4 +133,35 @@ interface AnalyticsReportingRepository: JpaRepository<AnalyticsReportingEntity, 
     """)
     fun getReturnDateStatistics(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
 
+    @Query("""
+        SELECT new it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO(
+            a.segment,
+            SUM(a.kmDriven),
+            COUNT(a)
+        )
+        FROM AnalyticsReportingEntity a
+        WHERE a.startDate>= :startDate AND a.endDate<= :endDate AND a.kmDriven IS NOT NULL
+        GROUP BY a.segment
+    """)
+    fun getKmDrivenBySegment(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO>
+
+    @Query("""
+        SELECT new it.polito.wa2.analyticsreportingservice.dto.VehicleUsageDTO(
+            a.brand,
+            a.carModel,
+            a.modelYear,
+            a.segment,
+            a.category,
+            a.engineType,
+            a.transmissionType,
+            a.vin,
+            sum(a.returnDate - a.startDate),
+            SUM(a.kmDriven),
+            COUNT(*)
+        )
+        FROM AnalyticsReportingEntity a
+        WHERE a.startDate>= :startDate AND a.endDate<= :endDate AND a.status= 'USED' AND a.kmDriven IS NOT NULL AND a.returnDate IS NOT NULL
+        GROUP BY a.brand, a.carModel, a.modelYear, a.segment, a.category, a.engineType, a.transmissionType, a.vin
+    """)
+    fun getVehicleUsage(startDate: LocalDateTime, endDate: LocalDateTime): List<VehicleUsageDTO>
 }

@@ -2,20 +2,29 @@ package it.polito.wa2.analyticsreportingservice.services
 
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
+import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
+import it.polito.wa2.analyticsreportingservice.dto.VehicleUsageDTO
 import it.polito.wa2.analyticsreportingservice.dto.toDTO
 import it.polito.wa2.analyticsreportingservice.repositories.AnalyticsReportingRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import it.polito.wa2.analyticsreportingservice.dto.toEntity
+import it.polito.wa2.analyticsreportingservice.dto.toUsageDTO
+import it.polito.wa2.analyticsreportingservice.externals.ServiceClient
 import it.polito.wa2.analyticsreportingservice.repositories.AnalyticsReportingSpecifications
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 
 @Service
 @Transactional
-class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: AnalyticsReportingRepository) : AnalyticsReportingService {
+class AnalyticsReportingServiceImpl  (
+    private val analyticsReportingRepository: AnalyticsReportingRepository,
+    private val serviceClient: ServiceClient
+) : AnalyticsReportingService {
+
     private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun addReservationEvent(analyticsReportingDTO: AnalyticsReportingDTO) {
@@ -79,13 +88,14 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         logger.info("Updated reservation event for reservation ID: $reservationId")
     }
 
-    override fun returnReservationEvent(reservationId: Long, returnDate: LocalDate) {
+    override fun returnReservationEvent(reservationId: Long, returnDate: LocalDate, kmDriven: Int) {
         val event= analyticsReportingRepository.findByReservationId(reservationId)
             ?: throw NoSuchElementException("Reservation with ID $reservationId not found")
 
         val updateReservation= event.toDTO()
         updateReservation.status= "USED"
         updateReservation.returnDate= returnDate
+        updateReservation.kmDriven= kmDriven
 
         analyticsReportingRepository.save(updateReservation.toEntity())
         logger.info("Updated reservation event with return date for reservation ID: $reservationId")
@@ -196,6 +206,10 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         return analyticsReportingRepository.getReturnDateStatistics(startDate, endDate)
     }
 
+    override fun getKmDrivenBySegment(startDate: LocalDateTime, endDate: LocalDateTime): List<StatisticsDTO> {
+        return analyticsReportingRepository.getKmDrivenBySegment(startDate, endDate)
+    }
+
     override fun getStatistics(startDate: LocalDateTime, endDate: LocalDateTime): Map<String, List<StatisticsDTO>> {
         if(startDate.isAfter(endDate)){
             throw IllegalArgumentException("Start date must be before end date")
@@ -245,6 +259,11 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
             map["status"]= listStatus
         }
 
+        val listKmDriven= getKmDrivenBySegment(startDate, endDate)
+        if(listKmDriven.isNotEmpty()){
+            map["kmDriven"]= listKmDriven
+        }
+
         val listUpdateReservation= getUpdateReservationStatistics(startDate, endDate)
         map["changedCar"]= listUpdateReservation
 
@@ -255,5 +274,38 @@ class AnalyticsReportingServiceImpl  (private val analyticsReportingRepository: 
         return map
     }
 
+    override fun getVehicleUsage(startDate: LocalDateTime, endDate: LocalDateTime): Map<String, UsageDTO> {
+        if(startDate.isAfter(endDate)){
+            throw IllegalArgumentException("Start date must be before end date")
+        }
 
+        logger.info("Calculating vehicle usage statistics")
+
+        val vehicles= serviceClient.getAllVehicles()
+        val usageList= analyticsReportingRepository.getVehicleUsage(startDate, endDate)
+
+        val mapUsage= mutableMapOf<String, UsageDTO>()
+        usageList.forEach { mapUsage[it.vin]= it.toUsageDTO() }
+
+        println(vehicles)
+        for(vehicle in vehicles){
+            if(!mapUsage.containsKey(vehicle.vin) && (vehicle.modelYear <= startDate.year || vehicle.modelYear <= endDate.year)) {
+
+                val usageDTO= UsageDTO(
+                    brand= vehicle.brand,
+                    carModel= vehicle.carModel,
+                    modelYear= vehicle.modelYear,
+                    segment= vehicle.segment,
+                    category= vehicle.category,
+                    engineType= vehicle.engineType,
+                    transmissionType= vehicle.transmissionType,
+                    hours = Duration.ZERO,
+                    kmDriven= 0L,
+                    totalReservation= 0L
+                )
+                mapUsage[vehicle.vin]= usageDTO
+            }
+        }
+        return mapUsage
+    }
 }

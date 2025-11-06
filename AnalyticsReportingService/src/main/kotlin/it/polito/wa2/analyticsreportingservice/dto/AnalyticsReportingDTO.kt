@@ -3,6 +3,7 @@ package it.polito.wa2.analyticsreportingservice.dto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import it.polito.wa2.analyticsreportingservice.entities.AnalyticsReportingEntity
+import java.time.Duration
 
 
 data class AnalyticsReportingDTO (
@@ -34,7 +35,9 @@ data class AnalyticsReportingDTO (
     var returnDate: LocalDate?,
 
     val price: Double,
-    var changedCar: Boolean
+    var changedCar: Boolean,
+
+    var kmDriven: Int?
 )
 
 fun AnalyticsReportingDTO.toEntity()= AnalyticsReportingEntity(
@@ -42,7 +45,7 @@ fun AnalyticsReportingDTO.toEntity()= AnalyticsReportingEntity(
     this.brand, this.carModel, this.modelYear, this.segment, this.airConditioning,
     this.usb, this.radio, this.bluetooth,  this.category, this.engineType,
     this.transmissionType, this.costPerDay, this.vin,
-    this.startDate, this.endDate, this.returnDate, this.price, this.changedCar
+    this.startDate, this.endDate, this.returnDate, this.price, this.changedCar, this.kmDriven
 )
 
 fun AnalyticsReportingEntity.toDTO()= AnalyticsReportingDTO(
@@ -50,11 +53,51 @@ fun AnalyticsReportingEntity.toDTO()= AnalyticsReportingDTO(
     this.brand, this.carModel, this.modelYear, this.segment, this.airConditioning,
     this.usb, this.radio, this.bluetooth,this.category, this.engineType,
     this.transmissionType, this.costPerDay, this.vin,
-    this.startDate, this.endDate, this.returnDate, this.price, this.changedCar
+    this.startDate, this.endDate, this.returnDate, this.price, this.changedCar, this.kmDriven
 )
 
 data class StatisticsDTO(
+    val description: String,
+    val firstValue: Double,
+    val secondValue: Long
+)
+
+data class VehicleUsageDTO(
+    val brand: String,
     val carModel: String,
-    val percentual: Double,
-    val totalCount: Long
+    val modelYear: Int,
+    val segment: String,
+
+    val category: String,
+    val engineType: String,
+    val transmissionType: String,
+
+    // VEHICLE
+    val vin: String,
+
+    val totalHours: Any,
+    val kmDriven: Long,
+    val totalReservation: Long
+)
+
+data class UsageDTO(
+    val brand: String,
+    val carModel: String,
+    val modelYear: Int,
+    val segment: String,
+
+    val category: String,
+    val engineType: String,
+    val transmissionType: String,
+
+    val hours: Duration,
+    val kmDriven: Long,
+    val totalReservation: Long
+)
+
+fun VehicleUsageDTO.toUsageDTO() = UsageDTO(
+    this.brand, this.carModel, this.modelYear, this.segment,
+    this.category, this.engineType, this.transmissionType,
+    Duration.ofNanos((this.totalHours as Number).toLong()),
+    this.kmDriven, this.totalReservation
 )

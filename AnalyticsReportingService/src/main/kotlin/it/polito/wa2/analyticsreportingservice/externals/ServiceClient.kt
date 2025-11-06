@@ -8,7 +8,6 @@ import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.client.RestTemplate
-import org.springframework.web.util.UriComponentsBuilder
 
 @Component
 class ServiceClient (
@@ -38,34 +37,15 @@ class ServiceClient (
 
     // SUI CONTROLLERS BISOGNA METTERE COME RUOLO ANALYTICS_ROLE
 
-    fun getAllVehicles(
-        page: Int = 0,
-        size: Int = 10,
-        status: String? = null,
-        carModelId: Long? = null,
-        pendingCleaningOrRepairs: Boolean? = null,
-        sortBy: String = "licensePlate",
-        sortDirection: String = "ASC"
-    ): List<Map<*, *>> {
+    fun getAllVehicles(): List<Vehicle> {
         val token = getAccessToken()
         val headers = HttpHeaders().apply { setBearerAuth(token) }
         val entity = HttpEntity<Any>(null, headers)
 
-        // Costruisci l'URL con i parametri di query
-        val uriBuilder = UriComponentsBuilder.fromHttpUrl("$reservationServiceUrl/api/vehicles")
-            .queryParam("page", page)
-            .queryParam("size", size)
-            .queryParam("sortBy", sortBy)
-            .queryParam("sortDirection", sortDirection)
+        val url = "$reservationServiceUrl/vehicles/analytics"
 
-        status?.let { uriBuilder.queryParam("status", it) }
-        carModelId?.let { uriBuilder.queryParam("carModelId", it) }
-        pendingCleaningOrRepairs?.let { uriBuilder.queryParam("pendingCleaningOrRepairs", it) }
-
-        val url = uriBuilder.toUriString()
-
-        val response = restTemplate.exchange(url, HttpMethod.GET, entity, List::class.java)
-        return response.body as? List<Map<*, *>> ?: emptyList()
+        val response = restTemplate.exchange(url, HttpMethod.GET, entity, Array<Vehicle>::class.java)
+        return response.body?.toList() ?: emptyList()
     }
 
     fun getVehicleById(vehicleId: Long): Map<*, *> {

@@ -66,7 +66,8 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                         endDate = LocalDateTime.parse(payload["endDate"] as String),
                         returnDate = null,
                         price = (payload["price"] as Number).toDouble(),
-                        changedCar = false
+                        changedCar = false,
+                        kmDriven = null
                     )
                     analyticsReportingService.addReservationEvent(res)
                     ack.acknowledge()
@@ -112,7 +113,8 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                 }
                 "ReservationReturn" -> {
                     val returnDate = LocalDate.parse(payload["returnDate"] as String)
-                    analyticsReportingService.returnReservationEvent(reservationId, returnDate)
+                    val kmDriven= (payload["kmDriven"] as Number).toInt()
+                    analyticsReportingService.returnReservationEvent(reservationId, returnDate, kmDriven)
                     ack.acknowledge()
                 }
                 else -> {
