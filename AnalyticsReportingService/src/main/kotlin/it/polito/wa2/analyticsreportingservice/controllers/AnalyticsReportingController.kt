@@ -21,7 +21,7 @@ import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
 @RequestMapping("/api/v1/analytics")
 @Tag(name = "Analytics Reporting", description = "Operations for retrieving reservation data, statistics, and vehicle usage for analytical purposes.")
 class AnalyticsReportingController(
-    private val analyticsReportingService: AnaliticsReportingService
+    private val analyticsReportingService: AnalyticsReportingService
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -32,8 +32,7 @@ class AnalyticsReportingController(
     @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of reservations.")
     @ApiResponse(responseCode = "403", description = "Access denied due to missing or insufficient role.")
     @GetMapping("/reservations")
-    @PreAuthorize("hasRole('ANALYTICS_ROLE')")
-    fun getAllReservations(
+    @PreAuthorize("hasAnyRole('MANAGER', 'ANALYTICS_ROLE')")    fun getAllReservations(
         @RequestParam(required = false) airConditioning: Boolean?,
         @RequestParam(required = false) usb: Boolean?,
         @RequestParam(required = false) radio: Boolean?,

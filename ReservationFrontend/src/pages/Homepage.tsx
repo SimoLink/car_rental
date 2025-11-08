@@ -9,7 +9,8 @@ import {
     CalendarCheck,
     GeoAlt,
     Tools,
-    People
+    People,
+    GraphUp
 } from 'react-bootstrap-icons';
 
 import HomepageReservationForm from './HomepageReservationForm.tsx';
@@ -132,6 +133,7 @@ function Homepage() {
     }
 
     if (isStaffOrManager) {
+        const canSeeAnalytics = userRole === "MANAGER";
         return (
             <div className="layout-container home-dashboard-view">
                 <div className="layout-container-title">
@@ -207,6 +209,18 @@ function Homepage() {
                                     <Card.Title>Users</Card.Title>
                                     <Card.Text>Manage user roles and access permissions.</Card.Text>
                                     <Button variant="primary" onClick={() => navigate('users')}>Manage Users</Button>
+                                </Card.Body>
+                            </Card>
+                        </Col>
+                    )}
+                    {canSeeAnalytics && (
+                        <Col md={6} lg={4} className="mb-4">
+                            <Card className="dashboard-card h-100">
+                                <Card.Body>
+                                    <div className="card-icon" style={{ backgroundColor: '#e6f7ff' }}><GraphUp color="#0d6efd" /></div>
+                                    <Card.Title>Analytics</Card.Title>
+                                    <Card.Text>View statistics, usage data, and performance reports.</Card.Text>
+                                    <Button variant="primary" onClick={() => navigate('analytics')}>View Dashboard</Button>
                                 </Card.Body>
                             </Card>
                         </Col>

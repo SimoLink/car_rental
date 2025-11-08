@@ -1,5 +1,5 @@
 const url = 'http://localhost:8084';
-import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload, Coordinate} from '../utils/interfaces';
+import {AnalyticsReporting, StatisticsDTO, UsageDTO, CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload, Coordinate} from '../utils/interfaces';
 function getCookie(name: string): string {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);
@@ -555,13 +555,13 @@ async function addReservation(reservation: Reservation): Promise<Reservation> {
     return await response.json();
 }
 
-async function returnReservation(reservationId: number, damages: number[], returnDate: string): Promise<void> {
+async function returnReservation(reservationId: number, damages: number[], returnDate: string, kmDriven: number): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
-
 
     const payload = {
         damage: damages,
-        returnDate: returnDate
+        returnDate: returnDate,
+        kmDriven: kmDriven
     };
 
     const response = await fetch(`${url}/api/v1/reservations/${reservationId}/return`, {
@@ -925,6 +925,103 @@ export async function getLatestCoordinateForVehicle(vehicleId: number): Promise<
     return text ? JSON.parse(text) : null;
 }
 
+async function getAnalyticsReservations(
+    airConditioning: boolean | null,
+    usb: boolean | null,
+    radio: boolean | null,
+    bluetooth: boolean | null,
+    startDate: string | null,
+    endDate: string | null
+): Promise<AnalyticsReporting[]> {
+
+    const params = new URLSearchParams();
+    if (airConditioning !== null) params.append("airConditioning", airConditioning.toString());
+    if (usb !== null) params.append("usb", usb.toString());
+    if (radio !== null) params.append("radio", radio.toString());
+    if (bluetooth !== null) params.append("bluetooth", bluetooth.toString());
+    if (startDate) params.append("startDate", startDate);
+    if (endDate) params.append("endDate", endDate);
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/reservations?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch analytics reservations',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+async function getStatistics(
+    startDate: string,
+    endDate: string
+): Promise<Record<string, StatisticsDTO[]>> {
+
+    const params = new URLSearchParams({
+        startDate: startDate,
+        endDate: endDate
+    });
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/statistics?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch statistics',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+async function getVehicleUsage(
+    startDate: string,
+    endDate: string
+): Promise<Record<string, UsageDTO>> {
+
+    const params = new URLSearchParams({
+        startDate: startDate,
+        endDate: endDate
+    });
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/vehicle-usage?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch vehicle usage',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
 const API = {
     getCarModel,
     getAllCarModels,
@@ -965,7 +1062,10 @@ const API = {
     getLatestCoordinatesForAllVehicles,
     getLatestCoordinateForVehicle,
     getReservationById,
-    pickupReservation
+    pickupReservation,
+    getAnalyticsReservations,
+    getStatistics,
+    getVehicleUsage
 }
 
 export default API;

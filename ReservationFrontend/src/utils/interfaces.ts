@@ -123,3 +123,48 @@ export interface Coordinate {
     longitude?: number;
     timestamp?: string;
 }
+
+export interface AnalyticsReporting {
+    id: number;
+    reservationId: number;
+    status: string;
+    userId: string;
+    brand: string;
+    carModel: string;
+    modelYear: number;
+    segment: string;
+    airConditioning: boolean;
+    usb: boolean;
+    radio: boolean;
+    bluetooth: boolean;
+    category: string;
+    engineType: string;
+    transmissionType: string;
+    costPerDay: number;
+    vin: string;
+    startDate: string;
+    endDate: string;
+    returnDate: string | null;
+    price: number;
+    changedCar: boolean;
+    kmDriven: number | null;
+}
+
+export interface StatisticsDTO {
+    description: string;
+    firstValue: number;
+    secondValue: number;
+}
+
+export interface UsageDTO {
+    brand: string;
+    carModel: string;
+    modelYear: number;
+    segment: string;
+    category: string;
+    engineType: string;
+    transmissionType: string;
+    hours: string;
+    kmDriven: number;
+    totalReservation: number;
+}

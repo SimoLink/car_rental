@@ -29,6 +29,7 @@ import ProtectedRoute from "./pages/ProtectedRoute.tsx";
 import RequireProfileCompletion from "./components/RequireProfileCompletion.tsx";
 import VehicleTrackingDashboard from "./pages/VehicleTrackingDashboard.tsx";
 import ReturnReservationPage from "./pages/ReturnReservationPage.tsx";
+import AnalyticsDashboard from "./pages/AnalyticsDashboard.tsx";
 
 function App() {
     useEffect(() => { //mi serve per inizializzare il token CSRF
@@ -68,6 +69,7 @@ function App() {
                     <Route path="payment/success/:token" element={<PaymentSuccess />} />
                     <Route path="payment/fail/:token" element={<ProtectedRoute allowedRoles={["Manager", "Staff", "FLEET_MANAGER", "Customer"]}><PaymentFail /></ProtectedRoute>} />
                     <Route path="/tracking" element={<ProtectedRoute allowedRoles={["MANAGER", "STAFF", "FLEET_MANAGER"]}><VehicleTrackingDashboard /></ProtectedRoute>}/>
+                    <Route path="/analytics" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AnalyticsDashboard /></ProtectedRoute>}/>
 
                     <Route path="*" element={<h1>Page not found</h1>} />
                 </Routes>

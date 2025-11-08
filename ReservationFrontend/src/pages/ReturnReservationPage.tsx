@@ -24,6 +24,7 @@ const ReturnReservationPage: React.FC = () => {
     const [reservation, setReservation] = useState<Reservation | null>(null);
     const [returnDate, setReturnDate] = useState(new Date().toISOString().split('T')[0]);
     const [selectedDamages, setSelectedDamages] = useState<number[]>([]);
+    const [kmDriven, setKmDriven] = useState<string>('');
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,11 +91,19 @@ const ReturnReservationPage: React.FC = () => {
     };
 
     const handleSubmit = async () => {
-        if (!reservation) return;
+        if (!reservation || !kmDriven) {
+            toast.error("Please fill in all required fields.");
+            return;
+        }
 
         setIsSubmitting(true);
         try {
-            await API.returnReservation(reservation.reservationId, selectedDamages, returnDate);
+            await API.returnReservation(
+                reservation.reservationId,
+                selectedDamages,
+                returnDate,
+                Number(kmDriven)
+            );
             toast.success('Vehicle returned successfully!');
             navigate(`/ui/reservations/${reservation.reservationId}`);
         } catch (error: any) {
@@ -172,6 +181,16 @@ const ReturnReservationPage: React.FC = () => {
                                 type="date"
                                 value={returnDate}
                                 onChange={(e) => setReturnDate(e.target.value)}
+                                required
+                            />
+                        </Form.Group>
+                        <Form.Group className="mb-3" controlId="kmDriven">
+                            <Form.Label>Kilometres Driven</Form.Label>
+                            <Form.Control
+                                type="number"
+                                value={kmDriven}
+                                onChange={(e) => setKmDriven(e.target.value)}
+                                placeholder="Enter km driven"
                                 required
                             />
                         </Form.Group>
