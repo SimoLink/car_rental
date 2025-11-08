@@ -2,7 +2,6 @@ package it.polito.wa2.analyticsreportingservice.controllers
 
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
-import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
 import it.polito.wa2.analyticsreportingservice.services.AnalyticsReportingService
 import org.slf4j.LoggerFactory
 import org.springframework.format.annotation.DateTimeFormat
@@ -13,14 +12,25 @@ import java.time.LocalDate
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RequestMapping
 import java.time.LocalDateTime
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
+import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
 
 @RestController
 @RequestMapping("/api/v1/analytics")
+@Tag(name = "Analytics Reporting", description = "Operations for retrieving reservation data, statistics, and vehicle usage for analytical purposes.")
 class AnalyticsReportingController(
-    private val analyticsReportingService: AnalyticsReportingService
+    private val analyticsReportingService: AnaliticsReportingService
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    @Operation(
+        summary = "Get all reservations with optional filters",
+        description = "Retrieves a list of reservations. Results can be filtered by vehicle features (air conditioning, USB, radio, bluetooth) and/or a date range (start date, end date). Requires 'ANALYTICS_ROLE'."
+    )
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of reservations.")
+    @ApiResponse(responseCode = "403", description = "Access denied due to missing or insufficient role.")
     @GetMapping("/reservations")
     @PreAuthorize("hasRole('ANALYTICS_ROLE')")
     fun getAllReservations(
@@ -386,6 +396,13 @@ class AnalyticsReportingController(
         ] // (descirizione, numero totale di reservation che hanno la return date, numero totale di reservation che hanno la return date diversa dalla end date)
     }
      */
+    @Operation(
+        summary = "Get general statistics for a time range",
+        description = "Retrieves various operational statistics (e.g., popular vehicle types, total reservations) for the specified date and time range. Requires 'MANAGER' role."
+    )
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved statistics.")
+    @ApiResponse(responseCode = "400", description = "Invalid date/time format or missing parameters.")
+    @ApiResponse(responseCode = "403", description = "Access denied due to missing or insufficient role.")
     @GetMapping("/statistics")
     @PreAuthorize("hasRole('MANAGER')")
     fun getStatistics(
@@ -595,6 +612,13 @@ class AnalyticsReportingController(
     }
      */
 
+    @Operation(
+        summary = "Get vehicle usage statistics for a time range",
+        description = "Retrieves detailed usage statistics for vehicles (e.g., total distance, number of uses) within the specified date and time range. Requires 'MANAGER' role."
+    )
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved vehicle usage statistics.")
+    @ApiResponse(responseCode = "400", description = "Invalid date/time format or missing parameters.")
+    @ApiResponse(responseCode = "403", description = "Access denied due to missing or insufficient role.")
     @GetMapping("/vehicle-usage")
     @PreAuthorize("hasRole('MANAGER')")
     fun getVehicleUsage(
