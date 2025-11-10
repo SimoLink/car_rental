@@ -16,7 +16,9 @@ const ReservationList: React.FC = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
-
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [reservationToDelete, setReservationToDelete] = useState<number | null>(null);
+    const [deleteReason, setDeleteReason] = useState('');
     const [searchId, setSearchId] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [vehicleId, setVehicleId] = useState<number | null>(null);
@@ -83,12 +85,21 @@ const ReservationList: React.FC = () => {
     }, [dbUser, isManagerOrStaff]);
 
 
-    const handleDelete = async (id: number) => {
-        if (!window.confirm(`Are you sure you want to delete reservation #${id}?`)) return;
+    const openDeleteModal = (id: number) => {
+        setReservationToDelete(id);
+        setDeleteReason('');
+        setShowDeleteModal(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (reservationToDelete === null) return;
+
         try {
-            await API.deleteReservation(id);
-            setReservations((prev) => prev.filter((r) => r.reservationId !== id));
-            toast.success(`Reservation #${id} deleted.`);
+            await API.deleteReservation(reservationToDelete, deleteReason);
+
+            setReservations((prev) => prev.filter((r) => r.reservationId !== reservationToDelete));
+            toast.success(`Reservation #${reservationToDelete} deleted.`);
+
         } catch (error: unknown) {
             if (error instanceof Error) {
                 console.error(error);
@@ -100,6 +111,10 @@ const ReservationList: React.FC = () => {
                 console.error('Unknown error', error);
                 toast.error('An unknown error occurred.');
             }
+        } finally {
+            setShowDeleteModal(false);
+            setReservationToDelete(null);
+            setDeleteReason('');
         }
     };
 
@@ -319,9 +334,9 @@ const ReservationList: React.FC = () => {
                                         variant="outline-danger"
                                         size="sm"
                                         className="delete-button"
-                                        onClick={async (e) => {
+                                        onClick={(e) => {
                                             e.stopPropagation();
-                                            await handleDelete(res.reservationId);
+                                            openDeleteModal(res.reservationId);
                                         }}
                                         title={`Delete reservation #${res.reservationId}`}
                                     >
@@ -572,7 +587,32 @@ const ReservationList: React.FC = () => {
                     </Table>
                 </Modal.Body>
             </Modal>
-
+            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Delete Reservation #{reservationToDelete}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <p>Are you sure you want to delete this reservation? This action cannot be undone.</p>
+                    <Form.Group className="mb-3">
+                        <Form.Label>Reason (Optional)</Form.Label>
+                        <Form.Control
+                            as="textarea"
+                            rows={3}
+                            value={deleteReason}
+                            onChange={(e) => setDeleteReason(e.target.value)}
+                            placeholder="Enter a reason for cancellation (optional, will be emailed to the user)"
+                        />
+                    </Form.Group>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        Cancel
+                    </Button>
+                    <Button variant="danger" onClick={() => void handleConfirmDelete()}>
+                        Confirm Delete
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </div>
     );
 };

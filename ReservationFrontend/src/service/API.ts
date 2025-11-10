@@ -511,10 +511,15 @@ async function updateReservation(id: number, reservation: Reservation): Promise<
     return await response.json();
 }
 
-async function deleteReservation(id: number): Promise<void> {
+async function deleteReservation(id: number, reason?: string): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/reservations/${id}`, {
+    const endpoint = new URL(`${url}/api/v1/reservations/${id}`);
+    if (reason) {
+        endpoint.searchParams.append('reason', reason);
+    }
+
+    const response = await fetch(endpoint.toString(), {
         method: 'DELETE',
         credentials: 'include',
         headers: {

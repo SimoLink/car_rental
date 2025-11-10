@@ -22,7 +22,9 @@ const ReturnReservationPage: React.FC = () => {
     const navigate = useNavigate();
 
     const [reservation, setReservation] = useState<Reservation | null>(null);
-    const [returnDate, setReturnDate] = useState(new Date().toISOString().split('T')[0]);
+
+    const [returnDate, setReturnDate] = useState('');
+    const [minReturnDate, setMinReturnDate] = useState('');
     const [selectedDamages, setSelectedDamages] = useState<number[]>([]);
     const [kmDriven, setKmDriven] = useState<string>('');
     const [loading, setLoading] = useState(true);
@@ -38,6 +40,17 @@ const ReturnReservationPage: React.FC = () => {
                 const data = await API.getReservationById(Number(id));
                 if (data) {
                     setReservation(data);
+
+                    const getLocalInputString = (isoString: string) => {
+                        const date = new Date(isoString);
+                        return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+                            .toISOString()
+                            .slice(0, 16);
+                    };
+
+                    setReturnDate(getLocalInputString(data.endDate));
+
+                    setMinReturnDate(getLocalInputString(data.startDate));
 
                     if (data.vehicleId) {
                         try {
@@ -176,11 +189,12 @@ const ReturnReservationPage: React.FC = () => {
                         </Form.Group>
 
                         <Form.Group className="mb-3" controlId="returnDate">
-                            <Form.Label>Return Date</Form.Label>
+                            <Form.Label>Return Date and Time</Form.Label>
                             <Form.Control
-                                type="date"
+                                type="datetime-local"
                                 value={returnDate}
                                 onChange={(e) => setReturnDate(e.target.value)}
+                                min={minReturnDate}
                                 required
                             />
                         </Form.Group>
