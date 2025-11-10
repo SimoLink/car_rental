@@ -58,7 +58,7 @@ class AnalyticsReportingEntity(
     var startDate: LocalDateTime,
     var endDate: LocalDateTime,
 
-    var returnDate: LocalDate?,
+    var returnDate: LocalDateTime?,
 
     @Column(name = "total_price")
     var price: Double,

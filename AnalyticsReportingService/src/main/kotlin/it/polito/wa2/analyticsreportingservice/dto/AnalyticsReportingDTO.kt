@@ -32,7 +32,7 @@ data class AnalyticsReportingDTO (
     val startDate: LocalDateTime,
     val endDate: LocalDateTime,
 
-    var returnDate: LocalDate?,
+    var returnDate: LocalDateTime?,
 
     val price: Double,
     var changedCar: Boolean,

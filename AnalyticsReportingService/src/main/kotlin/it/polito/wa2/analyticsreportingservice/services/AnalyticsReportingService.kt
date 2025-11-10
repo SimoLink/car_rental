@@ -15,7 +15,7 @@ interface AnalyticsReportingService {
                                category: String, engineType: String,
                                transmissionType: String, costPerDay: Double,
                                vin: String)
-    fun returnReservationEvent(reservationId: Long, returnDate: LocalDate, kmDriven: Int)
+    fun returnReservationEvent(reservationId: Long, returnDate: LocalDateTime, kmDriven: Int)
     fun getReservationsWithFilters(
         airConditioning: Boolean?,
         usb: Boolean?,

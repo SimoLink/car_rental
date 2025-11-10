@@ -12,7 +12,6 @@ import org.springframework.kafka.support.KafkaHeaders
 import org.springframework.messaging.handler.annotation.Header
 import org.springframework.stereotype.Component
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.collections.get
 
@@ -112,7 +111,7 @@ class ReservationListener (private val objectMapper: ObjectMapper,
                     ack.acknowledge()
                 }
                 "ReservationReturn" -> {
-                    val returnDate = LocalDate.parse(payload["returnDate"] as String)
+                    val returnDate = LocalDateTime.parse(payload["returnDate"] as String)
                     val kmDriven= (payload["kmDriven"] as Number).toInt()
                     analyticsReportingService.returnReservationEvent(reservationId, returnDate, kmDriven)
                     ack.acknowledge()

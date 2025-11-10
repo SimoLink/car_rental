@@ -3,7 +3,6 @@ package it.polito.wa2.analyticsreportingservice.services
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
 import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
-import it.polito.wa2.analyticsreportingservice.dto.VehicleUsageDTO
 import it.polito.wa2.analyticsreportingservice.dto.toDTO
 import it.polito.wa2.analyticsreportingservice.repositories.AnalyticsReportingRepository
 import org.slf4j.LoggerFactory
@@ -88,7 +87,7 @@ class AnalyticsReportingServiceImpl  (
         logger.info("Updated reservation event for reservation ID: $reservationId")
     }
 
-    override fun returnReservationEvent(reservationId: Long, returnDate: LocalDate, kmDriven: Int) {
+    override fun returnReservationEvent(reservationId: Long, returnDate: LocalDateTime, kmDriven: Int) {
         val event= analyticsReportingRepository.findByReservationId(reservationId)
             ?: throw NoSuchElementException("Reservation with ID $reservationId not found")
 
