@@ -356,7 +356,7 @@ class ReservationService(
 
 
     @Transactional
-    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDate, kmDriven: Int) {
+    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDateTime, kmDriven: Int) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
 

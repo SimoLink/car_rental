@@ -29,7 +29,7 @@ class ReservationDTO(
 
     val status: ReservationStatus,
 
-    val returnDate: LocalDate? = null
+    val returnDate: LocalDateTime? = null
     ){
     @AssertTrue(message = "Start date must be before or equal to end date")
     fun isStartDateBeforeEndDate(): Boolean {

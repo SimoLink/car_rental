@@ -22,5 +22,5 @@ class Reservation (
 
     var userId: String,
 
-    var returnDate: LocalDate?
+    var returnDate: LocalDateTime?
 )

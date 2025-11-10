@@ -65,7 +65,7 @@ CREATE TABLE reservations
     vehicle_id BIGINT NOT NULL,
     status     VARCHAR(255),
     user_id    VARCHAR(255) NOT NULL,
-    return_date DATE,
+    return_date TIMESTAMP WITHOUT TIME ZONE,
     CONSTRAINT pk_reservations PRIMARY KEY (id)
 );
 

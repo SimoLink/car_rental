@@ -195,7 +195,7 @@ class EmailService(
         customerEmail: String,
         customerName: String,
         reservationId: String,
-        returnDate: LocalDate
+        returnDate: LocalDateTime
     ) {
         try {
             val message = SimpleMailMessage().apply {
