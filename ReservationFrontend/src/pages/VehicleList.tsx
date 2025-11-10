@@ -274,19 +274,6 @@ const VehicleList: React.FC = () => {
                         <Form.Group
                             className="mb-3"
                         >
-                            <Form.Label>Status</Form.Label>
-                            <Select<{ value: string; label: string }>
-                                classNamePrefix="custom-select"
-                                value={status}
-                                options={vehicleStatusOptions}
-                                placeholder="Select Status"
-                                onChange={handleStatusChange}
-                            >
-                            </Select>
-                        </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
                             <Form.Label>Model</Form.Label>
                             <Select
                                 classNamePrefix="custom-select"
@@ -294,6 +281,19 @@ const VehicleList: React.FC = () => {
                                 options={carModels.length > 0 ? carModels.map((car) => ({ value: car.carModelId, label: car.model })) : []}
                                 placeholder="Model"
                                 onChange={handleModelChange}
+                            >
+                            </Select>
+                        </Form.Group>
+                        <Form.Group
+                            className="mb-3"
+                        >
+                            <Form.Label>Status</Form.Label>
+                            <Select<{ value: string; label: string }>
+                                classNamePrefix="custom-select"
+                                value={status}
+                                options={vehicleStatusOptions}
+                                placeholder="Select Status"
+                                onChange={handleStatusChange}
                             >
                             </Select>
                         </Form.Group>

@@ -17,6 +17,12 @@ const STEPS = {
     SUMMARY: 4
 };
 
+const getSafeDefaultStartDate = () => {
+    const startDate = new Date(Date.now() + 15 * 60000);
+    const local = new Date(startDate.getTime() - startDate.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+};
+
 const AddReservation: React.FC = () => {
     const navigate = useNavigate();
     const { dbUser, isLoading } = useUser();
@@ -29,10 +35,10 @@ const AddReservation: React.FC = () => {
     const [selectedUser, setSelectedUser] = useState<string>('');
     const [userSearch, setUserSearch] = useState('');
     const [vehicleSearch, setVehicleSearch] = useState('');
-
+    const [safeStartDate] = useState(getSafeDefaultStartDate());
     const [reservation, setReservation] = useState<Reservation>({
         reservationId: 0,
-        startDate: '',
+        startDate: safeStartDate,
         endDate: '',
         vehicleId: 0,
         userId: '',
@@ -248,7 +254,7 @@ const AddReservation: React.FC = () => {
                                 <Form.Control
                                     type="datetime-local"
                                     value={reservation.startDate}
-                                    min={new Date().toISOString().slice(0, 16)}
+                                    min={safeStartDate}
                                     onChange={(e) => handleChange("startDate", e.target.value)}
                                 />
                             </Form.Group>
@@ -259,7 +265,7 @@ const AddReservation: React.FC = () => {
                                 <Form.Control
                                     type="datetime-local"
                                     value={reservation.endDate}
-                                    min={reservation.startDate || new Date().toISOString().slice(0, 16)}
+                                    min={reservation.startDate || safeStartDate}
                                     onChange={(e) => handleChange("endDate", e.target.value)}
                                 />
                             </Form.Group>

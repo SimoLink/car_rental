@@ -160,7 +160,8 @@ async function getAllVehicles(
 
 async function addVehicle(vehicle: {carModelId: number | undefined,
     vin: string,
-    vehicleLicencePlate: string}) {
+    vehicleLicencePlate: string,
+    kilometresTravelled: number}) {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`${url}/api/v1/vehicles`, {

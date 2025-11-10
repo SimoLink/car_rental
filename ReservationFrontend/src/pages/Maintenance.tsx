@@ -16,6 +16,22 @@ import {
 } from '../utils/interfaces';
 import {toast} from "react-toastify";
 import {useUser} from "./UserContext.tsx";
+const getLocalTodaysDate = () => {
+    const today = new Date();
+    const pad = (num: number) => num.toString().padStart(2, '0');
+    const year = today.getFullYear();
+    const month = pad(today.getMonth() + 1);
+    const day = pad(today.getDate());
+    return `${year}-${month}-${day}`;
+};
+
+const formatDateToYYYYMMDD = (date: Date) => {
+    const pad = (num: number) => num.toString().padStart(2, '0');
+    const year = date.getFullYear();
+    const month = pad(date.getMonth() + 1);
+    const day = pad(date.getDate());
+    return `${year}-${month}-${day}`;
+};
 
 interface ApiError {
     message: string;
@@ -69,6 +85,7 @@ function Maintenance(props: { mode: string; }){
                     setEndServiceDate(maintenance.endServiceDate ? maintenance.endServiceDate.substring(0, 10) : undefined);
 
                 } else if (props.mode === 'add') {
+                    setServiceDate(getLocalTodaysDate());
                     const preselectedVehicleId = location.state?.vehicleId;
                     const preselectedVehicleIdentifier = location.state?.vehicleIdentifier;
 
@@ -133,11 +150,32 @@ function Maintenance(props: { mode: string; }){
             return;
         }
 
+        const formatLocalDateTime = (date: Date): string => {
+            const pad = (num: number) => num.toString().padStart(2, '0');
+            const year = date.getFullYear();
+            const month = pad(date.getMonth() + 1);
+            const day = pad(date.getDate());
+            const hours = pad(date.getHours());
+            const minutes = pad(date.getMinutes());
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        };
+
+        const todaysDateStr = getLocalTodaysDate();
+        let serviceDateTime: string;
+
+        if (serviceDate === todaysDateStr) {
+            const safeNow = new Date(new Date().getTime() + 15 * 60000);
+
+            serviceDateTime = formatLocalDateTime(safeNow);
+        } else {
+            serviceDateTime = `${serviceDate}T00:00:00`;
+        }
+
         const payload: CreateMaintenancePayload = {
             vehicleId: parseInt(vehicleId),
             defectDescription,
             maintenanceDescription,
-            serviceDate: `${serviceDate}T00:00:00`,
+            serviceDate: serviceDateTime,
             endServiceDate: endServiceDate ? `${endServiceDate}T00:00:00` : undefined
         };
 
@@ -190,6 +228,27 @@ function Maintenance(props: { mode: string; }){
     };
 
     const handleBack = () => navigate(-1);
+
+    const handleServiceDateChange = (newDate: string) => {
+        setServiceDate(newDate);
+
+        if (newDate) {
+            try {
+                const parts = newDate.split('-').map(Number);
+                const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+
+                localDate.setDate(localDate.getDate() + 1);
+
+                setEndServiceDate(formatDateToYYYYMMDD(localDate));
+
+            } catch (e) {
+                console.error("Errore nell'impostare la data successiva:", e);
+                setEndServiceDate(undefined);
+            }
+        } else {
+            setEndServiceDate(undefined);
+        }
+    };
 
     const pageTitle = props.mode === 'add' ? 'New Maintenance' : `Maintenance #${maintenanceId}`;
 
@@ -255,7 +314,7 @@ function Maintenance(props: { mode: string; }){
                             <Form.Group className="mb-3" controlId="formServiceDate">
                                 <Form.Label>Service Date</Form.Label>
                                 <Form.Control type="date" placeholder="Service Date" readOnly={!edit}
-                                              value={serviceDate} onChange={(event) => setServiceDate(event.target.value)} required/>
+                                              value={serviceDate} onChange={(event) => handleServiceDateChange(event.target.value)} required/>
                             </Form.Group>
 
                             <Form.Group className="mb-3" controlId="formEndServiceDate">
@@ -265,6 +324,7 @@ function Maintenance(props: { mode: string; }){
                                     placeholder="End Service Date"
                                     readOnly={!edit}
                                     value={endServiceDate || ''}
+                                    min={serviceDate}
                                     onChange={(event) => setEndServiceDate(event.target.value)}
                                 />
                             </Form.Group>

@@ -104,12 +104,13 @@ const UserList: React.FC = () => {
                         <th>Role</th>
                         <th>Phone Number</th>
                         <th>Address</th>
+                        <th>Reliability Score</th>
                     </tr>
                     </thead>
                     <tbody>
                     {loading && (
                         <tr>
-                            <td colSpan={5} className="text-center">
+                            <td colSpan={6} className="text-center">
                                 Loading users...
                             </td>
                         </tr>
@@ -135,6 +136,7 @@ const UserList: React.FC = () => {
                             </td>
                             <td>{user.phoneNumber || 'N/A'}</td>
                             <td>{user.address || 'N/A'}</td>
+                            <td>{user.reliabilityScore ?? 'N/A'}</td>
                         </tr>
                     ))}
                     </tbody>

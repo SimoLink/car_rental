@@ -15,6 +15,13 @@ const STEPS = {
     SUMMARY: 4
 };
 
+const getSafeDefaultStartDate = () => {
+    const now = new Date();
+    const startDate = new Date(now.getTime() + 15 * 60000);
+    const local = new Date(startDate.getTime() - startDate.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+};
+
 const HomepageReservationForm: React.FC = () => {
     const navigate = useNavigate();
     const { dbUser, isLoading } = useUser();
@@ -23,10 +30,10 @@ const HomepageReservationForm: React.FC = () => {
     const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
     const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
     const [vehicleSearch, setVehicleSearch] = useState('');
-
+    const [safeStartDate] = useState(getSafeDefaultStartDate());
     const [reservation, setReservation] = useState<Reservation>({
         reservationId: 0,
-        startDate: '',
+        startDate: safeStartDate,
         endDate: '',
         vehicleId: 0,
         userId: '',
@@ -193,7 +200,7 @@ const HomepageReservationForm: React.FC = () => {
                                 <Form.Control
                                     type="datetime-local"
                                     value={reservation.startDate}
-                                    min={new Date().toISOString().slice(0, 16)}
+                                    min={safeStartDate}
                                     onChange={(e) => handleChange("startDate", e.target.value)}
                                 />
                             </Form.Group>
@@ -204,7 +211,7 @@ const HomepageReservationForm: React.FC = () => {
                                 <Form.Control
                                     type="datetime-local"
                                     value={reservation.endDate}
-                                    min={reservation.startDate || new Date().toISOString().slice(0, 16)}
+                                    min={reservation.startDate || safeStartDate}
                                     onChange={(e) => handleChange("endDate", e.target.value)}
                                 />
                             </Form.Group>

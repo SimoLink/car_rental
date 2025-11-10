@@ -104,7 +104,8 @@ function Vehicle(props: { mode: string; }){
             const newVehicle = {
                 carModelId: model.value,
                 vin: vin,
-                vehicleLicencePlate: licensePlate
+                vehicleLicencePlate: licensePlate,
+                kilometresTravelled: kilometresTravelled
             }
             try {
                 await API.addVehicle(newVehicle);
@@ -244,7 +245,7 @@ function Vehicle(props: { mode: string; }){
                     <Col md={6}>
                         <Form.Group className="mb-3" controlId="formKilometresTravelled">
                             <Form.Label>Kilometres Travelled</Form.Label>
-                            <Form.Control type="number" placeholder="Kilometres Travelled" readOnly={!(props.mode == 'view' && edit)}
+                            <Form.Control type="number" placeholder="Kilometres Travelled" readOnly={!edit}
                                           value={kilometresTravelled}  onChange={(event) => setKilometresTravelled(parseInt(event.target.value))}/>
                             {errors.kilometresTravelled && <div className="invalid-feedback" style={{ display: "block" }}>{errors.kilometresTravelled}</div>}
                         </Form.Group>
