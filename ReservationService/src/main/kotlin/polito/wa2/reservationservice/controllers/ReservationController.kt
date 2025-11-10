@@ -89,7 +89,7 @@ class ReservationController(private val reservationService: ReservationService) 
         responseCode = "500", description = "Internal server error"
     )
     @GetMapping("/{reservationId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER','CUSTOMER', 'ANALYTICS_ROLE')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER','CUSTOMER', 'TRACKING_SYSTEM')")
     fun getReservationById(@PathVariable reservationId: Long, authentication: Authentication): ResponseEntity<ReservationDTO?> {
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()

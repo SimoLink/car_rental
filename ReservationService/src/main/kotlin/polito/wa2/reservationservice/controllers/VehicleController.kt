@@ -81,7 +81,7 @@ class VehicleController(
     @ApiResponse(responseCode = "404", description = "Vehicle not found")
     @ApiResponse(responseCode = "500", description = "Internal server error")
     @GetMapping("/{vehicleId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'ANALYTICS_ROLE')") // Staff, Fleet Managers, and Managers can view specific vehicles
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER', 'TRACKING_SYSTEM')") // Staff, Fleet Managers, and Managers can view specific vehicles
     fun getVehicleById(@PathVariable vehicleId: Long): VehicleDTO? {
         return vehicleService.getVehicleById(vehicleId)
     }

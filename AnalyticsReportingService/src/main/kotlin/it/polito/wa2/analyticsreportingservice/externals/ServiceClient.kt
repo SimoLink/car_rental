@@ -48,14 +48,14 @@ class ServiceClient (
         return response.body?.toList() ?: emptyList()
     }
 
-    fun getVehicleById(vehicleId: Long): Map<*, *> {
-        val token = getAccessToken()
-        val headers = HttpHeaders().apply { setBearerAuth(token) }
-        val entity = HttpEntity<Any>(null, headers)
-        val url = "$reservationServiceUrl/api/vehicles/$vehicleId"
-        val response = restTemplate.exchange(url, HttpMethod.GET, entity, Map::class.java)
-        return response.body ?: throw RuntimeException("Vehicle with ID $vehicleId not found")
-    }
+//    fun getVehicleById(vehicleId: Long): Map<*, *> {
+//        val token = getAccessToken()
+//        val headers = HttpHeaders().apply { setBearerAuth(token) }
+//        val entity = HttpEntity<Any>(null, headers)
+//        val url = "$reservationServiceUrl/api/vehicles/$vehicleId"
+//        val response = restTemplate.exchange(url, HttpMethod.GET, entity, Map::class.java)
+//        return response.body ?: throw RuntimeException("Vehicle with ID $vehicleId not found")
+//    }
 
 
 
