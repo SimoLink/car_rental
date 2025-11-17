@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Spinner } from 'react-bootstrap';
+import { FaCheckCircle } from 'react-icons/fa';
+import '../style/form.css';
 
 const PaymentSuccess: React.FC = () => {
     //const [secondsLeft, setSecondsLeft] = useState(5);
@@ -71,28 +73,33 @@ const PaymentSuccess: React.FC = () => {
 
     return (
         <div className="form-container d-flex flex-column align-items-center justify-content-center text-center" style={{ minHeight: '50vh' }}>
-            <h2 className="form-container-title mb-4" style={{ color: '#28a745' }}>
-                ✅ Payment Successful
+
+            <FaCheckCircle style={{ fontSize: '64px', color: '#198754', marginBottom: '1.5rem' }} />
+
+            <h2 className="mb-3" style={{ fontWeight: 700 }}>
+                Payment Successful
             </h2>
-            <p className="mb-3">
+
+            <p className="mb-3" style={{ fontSize: '18px', color: '#6c757d' }}>
                 Your payment has been processed successfully.
             </p>
+
             {redirecting ? (
-                <p>
-                    <strong>
-                        Restoring secure session with the API Gateway... Please wait.<br />
-                        You will be redirected to the homepage in a moment.<br />
-                        Do not close this page and continue here.
-                    </strong>
-                </p>
-
-
+                <div className="mt-3">
+                    <p className="mb-2">
+                        <strong>Please wait, we are finalizing your session...</strong>
+                    </p>
+                    <p style={{ color: '#6c757d' }}>
+                        You will be redirected automatically. <br/> Do not close this window.
+                    </p>
+                </div>
             ) : (
                 <p>
                     Wait...
                 </p>
             )}
-            <Spinner animation="border" variant="success" className="mt-4" />
+
+            <Spinner animation="border" variant="primary" className="mt-4" style={{ width: '3rem', height: '3rem' }} />
         </div>
     );
     /*return (

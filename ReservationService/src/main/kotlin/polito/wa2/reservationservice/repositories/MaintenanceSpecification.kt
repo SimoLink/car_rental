@@ -4,17 +4,20 @@ import jakarta.persistence.criteria.Predicate
 import org.springframework.data.jpa.domain.Specification
 import polito.wa2.reservationservice.entities.MaintenanceRecord
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 object MaintenanceSpecification {
     fun buildMaintenanceSpecification(
-        vehicleId: Long,
-        from: LocalDate?,
-        to: LocalDate?
+        vehicleId: Long?,
+        from: LocalDateTime?,
+        to: LocalDateTime?
     ): Specification<MaintenanceRecord> {
         return Specification { root, _, cb ->
             val predicates = mutableListOf<Predicate>()
+            vehicleId?.let {
+                predicates.add(cb.equal(root.get<Any>("vehicle").get<Long>("vehicleId"), vehicleId))
+            }
 
-            predicates.add(cb.equal(root.get<Any>("vehicle").get<Long>("vehicleId"), vehicleId))
 
             from?.let {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("serviceDate"), it))

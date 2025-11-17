@@ -1,29 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Form, Row, Col, Spinner } from 'react-bootstrap';
-import { Reservation } from '../utils/interfaces.ts';
 import { toast } from 'react-toastify';
 import API from '../service/API.ts';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
 import { LiaCheckCircle } from 'react-icons/lia';
 import '../style/form.css';
+import '../style/list.css';
+import { Form, Row, Col, Spinner, Button, Modal, Table } from 'react-bootstrap';
+import { Reservation, VehicleWithDetails } from '../utils/interfaces.ts';
 
 const ReservationEdit: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [reservation, setReservation] = useState<Reservation | null>(null);
     const [loading, setLoading] = useState(true);
-    const [selectedDamages, setSelectedDamages] = useState<number[]>([]);
-    const damageOptions = [
-        { label: "Scratches", value: 5 },
-        { label: "Dent", value: 10 },
-        { label: "Returned dirty", value: 3 },
-        { label: "Failure to refuel", value: 7 },
-        { label: "Delay in return", value: 4 },
-        { label: "Broken window", value: 15 },
-        { label: "Damaged tires", value: 12 },
-        { label: "Damaged interior", value: 8 },
-    ];
+    const [showVehicleModal, setShowVehicleModal] = useState(false);
+    const [availableVehicles, setAvailableVehicles] = useState<VehicleWithDetails[]>([]);
+    const [selectedVehicleModel, setSelectedVehicleModel] = useState<string>('');
+    const [selectedUserName, setSelectedUserName] = useState<string>('');
+    const [vehicleSearch, setVehicleSearch] = useState('');
+
     function getCookie(name: string): string {
         const value = `; ${document.cookie}`;
         const parts = value.split(`; ${name}=`);
@@ -53,6 +49,39 @@ const ReservationEdit: React.FC = () => {
                 }
                 const data: Reservation = await response.json();
                 setReservation(data);
+
+                if (data.vehicleId) {
+                    try {
+                        const allVehicles = await API.getAllVehicles(0, 1000, null, '', '', '', '');
+                        const carModels = await API.getAllCarModels(0, 100, '', '', '', '', '', null, null, '');
+
+                        const currentVehicle = allVehicles?.find(v => v.vehicleId === data.vehicleId);
+                        if (currentVehicle && carModels) {
+                            const modelDetails = carModels.find(cm => cm.model === currentVehicle.carModel);
+                            if (modelDetails) {
+                                setSelectedVehicleModel(`${modelDetails.brand} ${modelDetails.model}`);
+                            }
+                        }
+                    } catch (e) {
+                        console.error("Could not fetch initial vehicle details", e);
+                        setSelectedVehicleModel(`Vehicle ID: ${data.vehicleId}`);
+                    }
+                }
+
+                if (data.userId) {
+                    try {
+                        const user = await API.getUser(data.userId);
+                        if (user) {
+                            setSelectedUserName(user.name);
+                        } else {
+                            setSelectedUserName(data.userId);
+                        }
+                    } catch (e) {
+                        console.error("Could not fetch user details", e);
+                        setSelectedUserName(data.userId);
+                    }
+                }
+
                 setLoading(false);
             } catch (error: unknown) {
                 if (error instanceof Error) {
@@ -72,20 +101,61 @@ const ReservationEdit: React.FC = () => {
         void fetchReservation();
     }, [id]);
 
+    const openVehicleModal = async () => {
+        if (!reservation?.startDate || !reservation?.endDate) {
+            toast.error("Reservation dates are not available.");
+            return;
+        }
+
+        try {
+            const vehicles = await API.getAvailableVehicles(
+                reservation.startDate,
+                reservation.endDate,
+                0,
+                100,
+                'kilometresTravelled',
+                'ASC'
+            );
+
+            const carModels = await API.getAllCarModels(0, 100, '', '', '', '', '', null, null, '');
+
+            if (vehicles && carModels) {
+                const vehiclesWithDetails = vehicles.map(vehicle => {
+                    const modelDetails = carModels.find(cm => cm.model === vehicle.carModel);
+                    return { ...vehicle, carModelDetails: modelDetails ?? { model: vehicle.carModel } };
+                });
+                setAvailableVehicles(vehiclesWithDetails as VehicleWithDetails[]);
+                setShowVehicleModal(true);
+            } else {
+                setAvailableVehicles([]);
+                setShowVehicleModal(true);
+            }
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                toast.error(`Error loading vehicles: ${error.message}`);
+            } else if (typeof error === 'object' && error !== null && 'message' in error) {
+                const err = error as { message: string; status: number };
+                toast.error(`Error loading vehicles: ${err.message} (Status: ${err.status})`);
+            } else {
+                toast.error("Error loading vehicles.");
+            }
+        }
+    };
+
     const handleChange = (field: keyof Reservation, value: string | number) => {
-        setReservation((prev) => prev ? { ...prev, [field]: value } : null);
+        setReservation((prev) => {
+            if (!prev) return null;
+
+            return { ...prev, [field]: value };
+        });
     };
 
     const handleSave = async () => {
         if (!reservation) return;
         try {
-            if (reservation.status === "COMPLETED") {
-                await API.returnReservation(reservation.reservationId, selectedDamages);
-                toast.success('Reservation completed successfully!');
-            } else {
-                await API.updateReservation(reservation.reservationId, reservation);
-                toast.success('Reservation updated successfully!');
-            }
+            await API.updateReservation(reservation.reservationId, reservation);
+            toast.success('Reservation updated successfully!');
+
             navigate(`/ui/reservations/${reservation.reservationId}`);
         } catch (error: unknown) {
             if (error instanceof Error) {
@@ -104,7 +174,7 @@ const ReservationEdit: React.FC = () => {
 
     if (loading || !reservation) {
         return (
-            <div className="text-center mt-5">
+            <div className="layout-container text-center mt-5">
                 <Spinner animation="border" />
                 <p>Loading reservation...</p>
             </div>
@@ -113,49 +183,49 @@ const ReservationEdit: React.FC = () => {
 
     return (
         <div className="form-container">
-            <h2 className="form-container-title">
-                <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
-                Edit Reservation #{reservation.reservationId}
-                <LiaCheckCircle className="save-button-icon" onClick={handleSave} />
-            </h2>
+            <div className="form-container-title">
+                <div className="form-title-left">
+                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
+                    <h2>Edit Reservation #{reservation.reservationId}</h2>
+                </div>
+                <div className="form-title-actions">
+                    <LiaCheckCircle className="save-button-icon" onClick={handleSave} />
+                </div>
+            </div>
 
             <Form>
                 <Row>
-                    <Col md={4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3">
-                            <Form.Label>Start Date</Form.Label>
-                            <Form.Control
-                                type="datetime-local"
-                                value={reservation.startDate.slice(0, 16)}
-                                onChange={(e) => handleChange("startDate", e.target.value)}
-                            />
+                            <Form.Label>Vehicle</Form.Label>
+                            <div className="input-group">
+                                <Form.Control
+                                    type="text"
+                                    value={selectedVehicleModel}
+                                    placeholder="Click 'Change' to choose a vehicle"
+                                    readOnly
+                                />
+                                <Button
+                                    variant="primary"
+                                    onClick={() => void openVehicleModal()}
+                                >
+                                    Change
+                                </Button>
+                            </div>
                         </Form.Group>
+
                         <Form.Group className="mb-3">
-                            <Form.Label>End Date</Form.Label>
+                            <Form.Label>User</Form.Label>
                             <Form.Control
-                                type="datetime-local"
-                                value={reservation.endDate.slice(0, 16)}
-                                onChange={(e) => handleChange("endDate", e.target.value)}
+                                type="text"
+                                value={selectedUserName || reservation.userId}
+                                placeholder="Loading user..."
+                                readOnly
                             />
                         </Form.Group>
                     </Col>
-                    <Col md={4}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Vehicle ID</Form.Label>
-                            <Form.Control
-                                type="number"
-                                value={reservation.vehicleId}
-                                onChange={(e) => handleChange("vehicleId", parseInt(e.target.value))}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>User ID</Form.Label>
-                            <Form.Control
-                                type="number"
-                                value={reservation.userId}
-                                onChange={(e) => handleChange("userId", parseInt(e.target.value))}
-                            />
-                        </Form.Group>
+
+                    <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Status</Form.Label>
                             <Form.Select
@@ -167,35 +237,77 @@ const ReservationEdit: React.FC = () => {
                                 <option value="COMPLETED">COMPLETED</option>
                             </Form.Select>
                         </Form.Group>
-                        {reservation.status === 'COMPLETED' && (
-                            <Form.Group className="mb-3">
-                                <Form.Label>Detected Damages</Form.Label>
-                                <div>
-                                    {damageOptions.map((damage) => (
-                                        <Form.Check
-                                            key={damage.label}
-                                            type="checkbox"
-                                            label={`${damage.label} (-${damage.value})`}
-                                            checked={selectedDamages.includes(damage.value)}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setSelectedDamages((prev) => [...prev, damage.value]);
-                                                } else {
-                                                    setSelectedDamages((prev) => prev.filter((v) => v !== damage.value));
-                                                }
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            </Form.Group>
-                        )}
-
 
                     </Col>
                 </Row>
             </Form>
+
+            <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="xl">
+                <Modal.Header closeButton>
+                    <Modal.Title>Select an Available Vehicle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Form.Group className="mb-3" controlId="vehicleSearch">
+                        <Form.Control
+                            type="text"
+                            placeholder="Search by model or brand"
+                            value={vehicleSearch}
+                            onChange={e => setVehicleSearch(e.target.value)}
+                            autoFocus
+                        />
+                    </Form.Group>
+                    {availableVehicles.length > 0 ? (
+                        <Table striped bordered hover responsive>
+                            <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>Brand</th>
+                                <th>Year</th>
+                                <th>Kilometres</th>
+                                <th>Engine</th>
+                                <th>Transmission</th>
+                                <th>Daily Cost (€)</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {availableVehicles.filter(v =>
+                                (v.carModelDetails.model?.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                    v.carModelDetails.brand?.toLowerCase().includes(vehicleSearch.toLowerCase()))
+                            ).map((v) => (
+                                <tr key={v.vehicleId}>
+                                    <td>{v.carModelDetails.model}</td>
+                                    <td>{v.carModelDetails.brand}</td>
+                                    <td>{v.carModelDetails.modelYear}</td>
+                                    <td>{v.kilometresTravelled.toLocaleString()} km</td>
+                                    <td>{v.carModelDetails.engineType}</td>
+                                    <td>{v.carModelDetails.transmissionType}</td>
+                                    <td>{v.carModelDetails.costPerDay}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                handleChange("vehicleId", v.vehicleId);
+                                                setSelectedVehicleModel(`${v.carModelDetails.brand} ${v.carModelDetails.model}`);
+                                                setShowVehicleModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </Table>
+                    ) : (
+                        <p className="text-center">No vehicles available for the selected time period.</p>
+                    )}
+                </Modal.Body>
+            </Modal>
         </div>
     );
 };
 
 export default ReservationEdit;
+

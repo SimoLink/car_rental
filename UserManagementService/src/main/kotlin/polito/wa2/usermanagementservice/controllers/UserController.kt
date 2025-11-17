@@ -96,8 +96,8 @@ class UserController (private val userService: UserService) {
         responseCode = "500", description = "Internal server error"
     )
     @GetMapping("/users/{userId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','RESERVATION_SYSTEM')")
-    fun getUserById(@PathVariable userId: Long, authentication: Authentication): ResponseEntity<UserDTO> {
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','RESERVATION_SYSTEM','FLEET_MANAGER')")
+    fun getUserById(@PathVariable userId: String, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
@@ -107,7 +107,7 @@ class UserController (private val userService: UserService) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -115,27 +115,27 @@ class UserController (private val userService: UserService) {
         return ResponseEntity.ok(userService.getUserById(userId))
     }
 
-    @Operation(summary = "Create a new User",
-        description = "Create a new User")
-    @ApiResponse(
-        responseCode = "201", description = "User created successfully"
-    )
-    @ApiResponse(
-        responseCode = "400", description = "Invalid request parameters"
-    )
-    @ApiResponse(
-        responseCode = "409", description = "Email already existing"
-    )
-    @ApiResponse(
-        responseCode = "500", description = "Internal server error"
-    )
-    @PostMapping("/users")
-    @PreAuthorize("hasRole('MANAGER')") // Only Managers can create new users
-    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<Long> {
-        val newId = userService.createUser(userDTO)
-        val location = URI.create("http://localhost:8081/api/v1/users/$newId")
-        return ResponseEntity.created(location).body(newId)
-    }
+//    @Operation(summary = "Create a new User",
+//        description = "Create a new User")
+//    @ApiResponse(
+//        responseCode = "201", description = "User created successfully"
+//    )
+//    @ApiResponse(
+//        responseCode = "400", description = "Invalid request parameters"
+//    )
+//    @ApiResponse(
+//        responseCode = "409", description = "Email already existing"
+//    )
+//    @ApiResponse(
+//        responseCode = "500", description = "Internal server error"
+//    )
+//    @PostMapping("/users")
+//    @PreAuthorize("hasRole('MANAGER')") // Only Managers can create new users
+//    fun createUser(@RequestBody @Valid userDTO: UserDTO): ResponseEntity<String> {
+//        val newId = userService.createUser(userDTO)
+//        val location = URI.create("http://localhost:8081/api/v1/users/$newId")
+//        return ResponseEntity.created(location).body(newId)
+//    }
 
 
     @Operation(summary = "Update an existing user",
@@ -157,18 +157,18 @@ class UserController (private val userService: UserService) {
     )
     @PutMapping("/users/{userId}")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
-    fun updateUser(@PathVariable userId: Long, @RequestBody @Valid userDTO: UserDTO, authentication: Authentication): ResponseEntity<UserDTO> {
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER','FLEET_MANAGER')")
+    fun updateUser(@PathVariable userId: String, @RequestBody @Valid userDTO: UserDTO, authentication: Authentication): ResponseEntity<UserDTO> {
 
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -176,24 +176,24 @@ class UserController (private val userService: UserService) {
         return ResponseEntity.ok(userService.updateUser(userId, userDTO))
     }
 
-
-    @Operation(summary = "Delete a user",
-        description = "Delete a user by its ID")
-    @ApiResponse(
-        responseCode = "204", description = "User deleted successfully"
-    )
-    @ApiResponse(
-        responseCode = "404", description = "User not found"
-    )
-    @ApiResponse(
-        responseCode = "500", description = "Internal server error"
-    )
-    @DeleteMapping("/users/{userId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('MANAGER')") // Only Managers can delete users
-    fun deleteUser(@PathVariable userId: Long) {
-        userService.deleteUser(userId)
-    }
+// DA DECIDERE SE IMPLEMENTARLO O NO
+//    @Operation(summary = "Delete a user",
+//        description = "Delete a user by its ID")
+//    @ApiResponse(
+//        responseCode = "204", description = "User deleted successfully"
+//    )
+//    @ApiResponse(
+//        responseCode = "404", description = "User not found"
+//    )
+//    @ApiResponse(
+//        responseCode = "500", description = "Internal server error"
+//    )
+//    @DeleteMapping("/users/{userId}")
+//    @ResponseStatus(HttpStatus.NO_CONTENT)
+//    @PreAuthorize("hasRole('MANAGER')") // Only Managers can delete users
+//    fun deleteUser(@PathVariable userId: String) {
+//        userService.deleteUser(userId)
+//    }
 
     @Operation(
         summary = "Update a customer's reliability score",
@@ -213,9 +213,9 @@ class UserController (private val userService: UserService) {
     )
     @PutMapping("/users/{userId}/reliability")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasRole('MANAGER') or hasRole('RESERVATION_SYSTEM')") // Only Managers can update reliability scores
+    @PreAuthorize("hasRole('RESERVATION_SYSTEM')") // Only Managers can update reliability scores
     fun updateReliabilityScore(
-        @PathVariable userId: Long,
+        @PathVariable userId: String,
         @RequestBody delta: Int
     ): Int {
         return userService.updateReliabilityScore(userId, delta)

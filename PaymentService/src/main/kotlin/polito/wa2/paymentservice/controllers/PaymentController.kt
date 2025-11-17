@@ -49,7 +49,7 @@ class PaymentController(
     @ApiResponse(responseCode = "404", description = "Reservation not found or payment already completed/cancelled")
     @ApiResponse(responseCode = "503", description = "Error during PayPal communication")
     @PutMapping("/create/{reservationId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('CUSTOMER')")
     fun initiatePayOrder(
         @PathVariable("reservationId") reservationId: Long,
         @RequestBody(required = true) payInfo:  PayDTO,
@@ -59,7 +59,7 @@ class PaymentController(
 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val userId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -108,7 +108,7 @@ class PaymentController(
             )
 
             response.sendRedirect("http://localhost:5173/ui/payment/success/$token")
-            //response.sendRedirect("http://localhost:8080/ui/payment/success/$token") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+//            response.sendRedirect("http://localhost:8080/ui/payment/success/$token") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         }else
             response.sendRedirect("http://localhost:8082/api/v1/orders/cancel")
         //return "redirect:http://localhost:5173/ui/payment/success/$token"
@@ -173,11 +173,11 @@ class PaymentController(
             throw PaymentNotFound("Payment with token $token not found.")
         }
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val userId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (userId!= payment.userId.toString()) {
+            if (userId!= payment.userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -199,7 +199,7 @@ class PaymentController(
 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val userId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 

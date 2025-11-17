@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form} from 'react-bootstrap';
+import {Button, Modal, Form, Table} from 'react-bootstrap';
 import { useParams, useNavigate } from 'react-router-dom';
 import '../style/list.css';
+import '../style/form.css';
 import Pagination from "../components/Pagination.tsx";
 import {NoteInt} from "../utils/interfaces";
 import API from "../service/API.ts";
@@ -14,275 +15,309 @@ const NoteList: React.FC = () => {
     const {vehicleId} = useParams();
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
-    const [show, setShow] = useState(false);
-    const [showNote, setShowNote] = useState(false);
-    const [textNote, setTextNote] = useState<NoteInt | undefined>(undefined);
-    const [newNote, setNewNote] = useState<string>('');
+    const [showAddNoteModal, setShowAddNoteModal] = useState(false);
+    const [showViewNoteModal, setShowViewNoteModal] = useState(false);
+    const [currentNote, setCurrentNote] = useState<NoteInt | undefined>(undefined);
+    const [newNoteContent, setNewNoteContent] = useState<string>('');
     const [loading, setLoading] = useState(true);
-    const [from,setFrom] = useState<string>('');
-    const [to,setTo] = useState<string>('');
-    const [author,setAuthor] = useState<string>('');
+    const [fromFilter, setFromFilter] = useState<string>('');
+    const [toFilter, setToFilter] = useState<string>('');
+    const [authorFilter, setAuthorFilter] = useState<string>('');
     const [filter, setFilter] = useState({
         from: '',
         to: '',
         author: '',
     });
-    const [showSort, setShowSort] = useState(false);
-    const [keySort, setKeySort] = useState({value: '', label: ''});
-    const [sortOrder, setSortOrder] = useState({value: '', label: ''});
+    const [showSortModal, setShowSortModal] = useState(false);
+    const [keySort, setKeySort] = useState<{value: string, label: string}>({value: '', label: ''});
+    const [sortOrder, setSortOrder] = useState<{value: string, label: string}>({value: '', label: ''});
     const [sort, setSort] = useState({
         key: '',
         order: '',
     });
-    const [showFilter, setShowFilter] = useState(false);
-
+    const [showFilterModal, setShowFilterModal] = useState(false);
+    const PAGE_SIZE = 10;
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
 
-    const openTextNote = (note: NoteInt) => {
-        setTextNote(note);
-        setShowNote(true);
+    const openViewNoteModal = (note: NoteInt) => {
+        setCurrentNote(note);
+        setShowViewNoteModal(true);
     };
 
     const loadData = async () => {
         setLoading(true);
         try {
-            setTotalPages(2);
-            const notes: NoteInt[] | undefined = await API.getNotes(
+            const fromDateTime = filter.from ? `${filter.from}:00` : '';
+            const toDateTime = filter.to ? `${filter.to}:59`: '';
+            const notesData: NoteInt[] | undefined = await API.getNotes(
                 vehicleId as unknown as number,
                 currentPage - 1,
-                10,
-                filter.from,
-                filter.to,
+                PAGE_SIZE,
+                fromDateTime,
+                toDateTime,
                 filter.author,
                 sort.key,
                 sort.order
             );
-            if (notes) {
-                setNotes(notes);
+            if (notesData && notesData.length > 0) {
+                setNotes(notesData);
+
+                if (notesData.length < PAGE_SIZE) {
+                    setTotalPages(currentPage);
+                } else {
+                    setTotalPages(currentPage + 1);
+                }
+
+            } else {
+                setNotes([]);
+                setTotalPages(currentPage);
             }
         } catch (error) {
             console.error("Error loading data:", error);
+            toast.error("Failed to load notes.");
+            setNotes([]);
+            setTotalPages(currentPage);
         } finally {
             setLoading(false);
         }
     };
 
-    const handleCloseShowNote = () => setShowNote(false);
+    const handleCloseViewNoteModal = () => setShowViewNoteModal(false);
+
     useEffect(() => {
         void loadData();
     }, [currentPage, filter, sort, vehicleId]);
 
 
-    const handleClose = () => setShow(false);
-    const handleSubmit = async () => {
+    const handleCloseAddNoteModal = () => setShowAddNoteModal(false);
+
+    const handleAddNewNote = async () => {
+        if (!newNoteContent.trim()) {
+            toast.warn("Note content cannot be empty.");
+            return;
+        }
         try {
-            await API.addNote(vehicleId as unknown as number, {
-                id: notes.length + 1,
+            const fullNotePayload: NoteInt = {
+                id: 0,
                 author: 'admin',
-                content: newNote,
+                content: newNoteContent,
                 createdAt: new Date().toISOString()
-            });
+            };
+
+            await API.addNote(vehicleId as unknown as number, fullNotePayload);
+
             await loadData();
-            setNewNote('');
-        } catch (error) {
+            setNewNoteContent('');
+            toast.success("Note added successfully!");
+        } catch (error: any) {
             console.error("Error creating note:", error);
+            toast.error(`Failed to add note: ${error.message || 'Unknown error'}`);
         } finally {
-            setShow(false);
+            setShowAddNoteModal(false);
         }
     };
 
-
     const applyFilters = () => {
-        if (from && to && new Date(from) > new Date(to)) {
+        if (fromFilter && toFilter && new Date(fromFilter) > new Date(toFilter)) {
             toast.error("'From' date cannot be after 'To' date.");
             return;
         }
-
-        const newFilter = {
-            from: from,
-            to: to,
-            author: author,
-        };
-
-        setFilter(newFilter);
-        setShowFilter(false);
+        setFilter({
+            from: fromFilter,
+            to: toFilter,
+            author: authorFilter,
+        });
+        setCurrentPage(1);
+        setShowFilterModal(false);
     };
 
     const clearFilter = () => {
-        setFrom('');
-        setTo('');
-        setAuthor('')
-        setShowFilter(false);
-        setFilter({
-            from: '',
-            to: '',
-            author: '',
-        })
+        setFromFilter('');
+        setToFilter('');
+        setAuthorFilter('');
+        setFilter({ from: '', to: '', author: '' });
+        setCurrentPage(1);
+        setShowFilterModal(false);
     }
 
     const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setSortOrder(selectedOption);
-        }
+        setSortOrder(selectedOption ? selectedOption : {value: '', label: ''});
     };
 
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setKeySort(selectedOption);
-        }
+        setKeySort(selectedOption ? selectedOption : {value: '', label: ''});
     };
-
 
     const applySort = () => {
         setSort({
             key: keySort.value,
             order: sortOrder.value.toUpperCase(),
         });
-        setShowSort(false);
+        setCurrentPage(1);
+        setShowSortModal(false);
     }
 
     const clearSort = () => {
-        setShowSort(false);
+        setShowSortModal(false);
         setKeySort({value: '', label: ''});
         setSortOrder({value: '', label: ''});
-        setSort({
-            key: '',
-            order: '',
-        });
+        setSort({ key: '', order: '' });
+        setCurrentPage(1);
+    }
+
+    const formatDate = (dateString: string) => {
+        if (!dateString) return 'N/A';
+        return new Date(dateString).toLocaleString();
     }
 
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
-                <h1>Notes about vehicle {vehicleId}</h1>
+        <div className="layout-container">
+            <div className="layout-container-title">
+                <h1>Notes for Vehicle {vehicleId}</h1>
+                <Button className='add-button' onClick={()=>setShowAddNoteModal(true)}>
+                    Add Note
+                </Button>
+            </div>
 
-                <Button className='add-button' onClick={()=>setShow(true)}>
-                    Add Notes
-                </Button>
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShowFilterModal(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSortModal(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="filter-container">
-                <Button onClick={()=>setShowFilter(true)} className='filter-button'>
-                    Filters
-                </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
-            </div>
-            <div className="document-list">
-                <ListGroup className='document-list-item'>
-                    <ListGroup.Item className='document-list-item-header'>
-                        <Row>
-                            <Col md={2}>Notes ID</Col>
-                            <Col md={3}>Created at</Col>
-                            <Col md={2}>Created by</Col>
-                            <Col md={2}></Col>
-                        </Row>
-                    </ListGroup.Item>
-                    {notes.length >0 && notes.map((note) => (
-                        <ListGroup.Item
+
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>Note ID</th>
+                        <th>Created At</th>
+                        <th>Author</th>
+                        <th>Content (Preview)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={4} className="text-center">
+                                Loading notes...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && notes.length === 0 && (
+                        <tr>
+                            <td colSpan={4} className="text-center document-list-empty">
+                                No notes available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && notes.map((note) => (
+                        <tr
                             key={note.id}
-                            onClick={() => openTextNote(note)}
+                            onClick={() => openViewNoteModal(note)}
+                            style={{ cursor: 'pointer' }}
                         >
-                            <Row className="align-items-center">
-                                <Col md={2} >{note.id}</Col>
-                                <Col md={3} >{note.createdAt}</Col>
-                                <Col md={2}>{note.author}</Col>
-                                <Col md={2} className='fileicon' role="button">
-
-                                </Col>
-                            </Row>
-                        </ListGroup.Item>
+                            <td>{note.id}</td>
+                            <td>{formatDate(note.createdAt)}</td>
+                            <td>{note.author}</td>
+                            <td>
+                                {note.content.substring(0, 70)}
+                                {note.content.length > 70 ? '...' : ''}
+                            </td>
+                        </tr>
                     ))}
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && notes.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading notes..." : "No notes available."}
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+                    </tbody>
+                </Table>
             </div>
-            <Modal show={show} onHide={handleClose}>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
+            <Modal show={showAddNoteModal} onHide={handleCloseAddNoteModal}>
                 <Modal.Header closeButton>
                     <Modal.Title>New Note</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
                         <Form.Group className="mb-3">
+                            <Form.Label>Note Content</Form.Label>
                             <Form.Control
                                 as="textarea"
-                                value={newNote}
-                                onChange={(event) => setNewNote(event.target.value)}
-                                style={{ width: '100%', height: '150px', resize: 'vertical' }}
+                                value={newNoteContent}
+                                onChange={(event) => setNewNoteContent(event.target.value)}
+                                rows={5}
                                 placeholder="Write your note here..."
                             />
                         </Form.Group>
-
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="success" onClick={handleSubmit}>
-                        Save Changes
+                    <Button variant="secondary" onClick={handleCloseAddNoteModal}>
+                        Cancel
+                    </Button>
+                    <Button variant="primary" onClick={handleAddNewNote}>
+                        Save Note
                     </Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={showNote} onHide={handleCloseShowNote}>
+
+            <Modal show={showViewNoteModal} onHide={handleCloseViewNoteModal}>
                 <Modal.Header closeButton>
-                    <Modal.Title>Note {textNote?.id}</Modal.Title>
+                    <Modal.Title>Note Details (ID: {currentNote?.id})</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Control
-                                as="textarea"
-                                value={textNote?.content}
-                                readOnly
-                                style={{ width: '100%', height: '150px', resize: 'none' }}
-                            />
-                        </Form.Group>
-
-                    </Form>
+                    <p><strong>Author:</strong> {currentNote?.author}</p>
+                    <p><strong>Created At:</strong> {currentNote ? formatDate(currentNote.createdAt) : 'N/A'}</p>
+                    <hr/>
+                    <p><strong>Content:</strong></p>
+                    <div style={{ whiteSpace: 'pre-wrap', maxHeight: '300px', overflowY: 'auto', background: '#f8f9fa', padding: '1rem', borderRadius: '0.5rem' }}>
+                        {currentNote?.content}
+                    </div>
                 </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={handleCloseViewNoteModal}>
+                        Close
+                    </Button>
+                </Modal.Footer>
             </Modal>
-            <Modal show={showFilter} onHide={() => setShowFilter(false)}>
+
+            <Modal show={showFilterModal} onHide={() => setShowFilterModal(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group
-                            className="mb-3"
-                        >
+                        <Form.Group className="mb-3">
                             <Form.Label>Author</Form.Label>
-                            <Form.Control type="text" value={author} onChange={(event) => setAuthor(event.target.value)}/>
+                            <Form.Control type="text" value={authorFilter} onChange={(event) => setAuthorFilter(event.target.value)} placeholder="Enter author name"/>
                         </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
-                            <Form.Label>From</Form.Label>
-                            <Form.Control type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)}/>
+                        <Form.Group className="mb-3">
+                            <Form.Label>From Date/Time</Form.Label>
+                            <Form.Control type="datetime-local" value={fromFilter} onChange={(event) => setFromFilter(event.target.value)}/>
                         </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
-                            <Form.Label>To</Form.Label>
-                            <Form.Control type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)}/>
+                        <Form.Group className="mb-3">
+                            <Form.Label>To Date/Time</Form.Label>
+                            <Form.Control type="datetime-local" value={toFilter} onChange={(event) => setToFilter(event.target.value)}/>
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
+                    <Button variant="secondary" onClick={clearFilter}>
                         Clear
                     </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
+                    <Button variant="primary" onClick={applyFilters}>
                         Apply
                     </Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={showSort} onHide={() => setShowSort(false)}>
+
+            <Modal show={showSortModal} onHide={() => setShowSortModal(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
                 </Modal.Header>
@@ -291,34 +326,38 @@ const NoteList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'createdAt', label: 'Created At' },
                                     { value: 'author', label: 'Author' },
-                                    { value: 'content', label: 'Content' },
                                 ]}
-                                value={keySort}
+                                value={keySort.value ? keySort : null}
                                 onChange={handleKeySortChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
-
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
+                                value={sortOrder.value ? sortOrder : null}
                                 onChange={handleSortOrderChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
+                    <Button variant="secondary" onClick={clearSort}>
                         Clear
                     </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
+                    <Button variant="primary" onClick={applySort}>
                         Apply
                     </Button>
                 </Modal.Footer>
@@ -329,3 +368,4 @@ const NoteList: React.FC = () => {
 };
 
 export default NoteList;
+

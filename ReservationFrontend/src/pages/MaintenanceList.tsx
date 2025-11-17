@@ -1,186 +1,285 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form} from 'react-bootstrap';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Button, Modal, Form, Table} from 'react-bootstrap';
+import {useLocation, useNavigate} from 'react-router-dom';
 import '../style/list.css';
-import { MaintenanceRecord } from '../utils/interfaces';
+import '../style/form.css';
+import {MaintenanceRecord, VehicleInt} from '../utils/interfaces';
 import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
 import Select from "react-select";
-
+import {toast} from "react-toastify";
+import {useUser} from "./UserContext.tsx";
 
 const MaintenanceList: React.FC = () => {
-    const {vehicleId} = useParams();
     const [maintenances, setMaintenances] = useState<MaintenanceRecord[]>([]);
     const navigate = useNavigate();
     const [show, setShow] = useState(false);
-    const [to,setTo] = useState<string>('');
-    const [from,setFrom] = useState<string>('');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(10);
-    const [loading, setLoading] = useState(true);
+    const location = useLocation();
+
+    const [fromInput, setFromInput] = useState<string>('');
+    const [toInput, setToInput] = useState<string>('');
+    const [vehicleIdInput, setVehicleIdInput] = useState<string>('');
+    const [selectedVehicleIdentifier, setSelectedVehicleIdentifier] = useState('');
+
     const [filter, setFilter] = useState({
         from: '',
         to: '',
+        vehicleId: '',
     });
+
+    const [showVehicleModal, setShowVehicleModal] = useState(false);
+    const [allVehicles, setAllVehicles] = useState<VehicleInt[]>([]);
+    const [vehicleSearch, setVehicleSearch] = useState('');
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [loading, setLoading] = useState(true);
     const [showSort, setShowSort] = useState(false);
-    const [keySort, setKeySort] = useState({value: '', label: ''});
-    const [sortOrder, setSortOrder] = useState({value: '', label: ''});
+    const PAGE_SIZE = 10;
+
+    const [sortByOption, setSortByOption] = useState<{value: string, label: string} | null>(null);
+    const [sortDirectionOption, setSortDirectionOption] = useState<{value: string, label: string} | null>(null);
+
     const [sort, setSort] = useState({
-        key: '',
-        order: '',
+        sortBy: '',
+        sortDirection: '',
     });
+
+    const { dbUser, isLoading } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "MANAGER" || userRole === "FLEET_MANAGER";
 
     useEffect(() => {
-        setLoading(true)
-        const loadData = async() => {
-            setTotalPages(2)
+        const preselectedVehicleId = location.state?.preselectedVehicleId;
+        const preselectedVehicleIdentifier = location.state?.preselectedVehicleIdentifier;
+
+        if (preselectedVehicleId) {
+            setFilter(prevFilter => ({ ...prevFilter, vehicleId: preselectedVehicleId }));
+            setVehicleIdInput(preselectedVehicleId);
+            setSelectedVehicleIdentifier(preselectedVehicleIdentifier || `ID: ${preselectedVehicleId}`);
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state, location.pathname, navigate]);
+
+    useEffect(() => {
+        setLoading(true);
+        const loadData = async () => {
             try {
-                const data: MaintenanceRecord[] | undefined = await API.getAllMaintenance(vehicleId as unknown as number,from,to,currentPage-1,10,sort.key,sort.order);
-                if (data) {
+                const vehicleIdNum = filter.vehicleId ? parseInt(filter.vehicleId, 10) : null;
+                const fromDateTime = filter.from ? `${filter.from}T00:00:00` : '';
+                const toDateTime = filter.to ? `${filter.to}T23:59:59` : '';
+
+                const data: MaintenanceRecord[] | undefined = await API.getAllMaintenance(
+                    vehicleIdNum,
+                    fromDateTime,
+                    toDateTime,
+                    currentPage - 1,
+                    PAGE_SIZE,
+                    sort.sortBy,
+                    sort.sortDirection
+                );
+
+                if (data && data.length > 0) {
                     setMaintenances(data);
-                    setLoading(false);
+
+                    if (data.length < PAGE_SIZE) {
+                        setTotalPages(currentPage);
+                    } else {
+                        setTotalPages(currentPage + 1);
+                    }
+                } else {
+                    setMaintenances([]);
+                    setTotalPages(currentPage);
                 }
             } catch (error) {
-                console.error("Error loading data:", error);
+                console.error("Errore durante il caricamento dei dati:", error);
+                toast.error("Impossibile caricare la lista delle manutenzioni.");
+                setMaintenances([]);
+                setTotalPages(currentPage);
+            } finally {
+                setLoading(false);
             }
-        }
-        void loadData()
-    }, [filter, currentPage, sort, vehicleId, from, to]);
+        };
+        void loadData();
+    }, [filter, currentPage, sort]);
 
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page);
+    const openVehicleModal = async () => {
+        try {
+            const vehicles = await API.getAllVehicles(0, 100, null, '', '', 'licensePlate', 'ASC');
+            if (vehicles) {
+                setAllVehicles(vehicles);
+            }
+            setShowVehicleModal(true);
+        } catch (error) {
+            console.error("Failed to load vehicles:", error);
+            toast.error("Failed to load vehicle list.");
+        }
     };
 
+    const handlePageChange = (page: number) => setCurrentPage(page);
     const handleClose = () => setShow(false);
 
-
     const applyFilters = () => {
-        const newFilter = {
-            from: from,
-            to: to,
-        }
-        setFilter(newFilter);
+        setCurrentPage(1);
+        setFilter({ from: fromInput, to: toInput, vehicleId: vehicleIdInput });
         setShow(false);
     };
-
 
     const clearFilter = () => {
-        setFrom('');
-        setTo('');
+        setCurrentPage(1);
+        setFromInput('');
+        setToInput('');
+        setVehicleIdInput('');
+        setSelectedVehicleIdentifier('');
+        setFilter({ from: '', to: '', vehicleId: '' });
         setShow(false);
-        setFilter({
-            from: '',
-            to: '',
-        })
-    }
-
-    const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setSortOrder(selectedOption);
-        }
     };
 
-    const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
-        if (selectedOption) {
-            setKeySort(selectedOption);
-        }
+    const handleSortDirectionChange = (selectedOption: { value: string; label: string } | null) => {
+        setSortDirectionOption(selectedOption);
     };
 
+    const handleSortByChange = (selectedOption: { value: string; label: string } | null) => {
+        setSortByOption(selectedOption);
+    };
 
     const applySort = () => {
+        setCurrentPage(1);
         setSort({
-            key: keySort.value,
-            order: sortOrder.value.toUpperCase(),
+            sortBy: sortByOption?.value || '',
+            sortDirection: sortDirectionOption?.value.toUpperCase() || '',
         });
         setShowSort(false);
     }
 
     const clearSort = () => {
+        setCurrentPage(1);
         setShowSort(false);
-        setKeySort({value: '', label: ''});
-        setSortOrder({value: '', label: ''});
+        setSortByOption(null);
+        setSortDirectionOption(null);
         setSort({
-            key: '',
-            order: '',
+            sortBy: '',
+            sortDirection: '',
         });
     }
 
+    const handleAddMaintenance = () => {
+        if (filter.vehicleId) {
+            navigate('/ui/maintenance/new', {
+                state: {
+                    vehicleId: filter.vehicleId,
+                    vehicleIdentifier: selectedVehicleIdentifier
+                }
+            });
+        } else {
+            navigate('/ui/maintenance/new');
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <div className="layout-container text-center">
+                <h1>Maintenances</h1>
+                <p>Loading user permissions...</p>
+            </div>
+        );
+    }
+
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
-                <h1>Maintenance</h1>
-                <Button className='add-button' onClick={() => navigate('new')}>
+        <div className="layout-container">
+            <div className="layout-container-title">
+                <h1>All Maintenances</h1>
+                {canEdit && <Button className='add-button' onClick={handleAddMaintenance}>
                     Add Maintenance
-                </Button>
+                </Button> }
             </div>
-            <div className="filter-container">
-                <Button onClick={()=>setShow(true)} className='filter-button'>
-                    Filters
-                </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
+
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShow(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSort(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="document-list">
-                <ListGroup className='document-list-item'>
-                    <ListGroup.Item className='document-list-item-header'>
-                        <Row>
-                            <Col md={2}>Maintenance ID</Col>
-                            <Col md={3}>Service date</Col>
-                            <Col md={2}>Next service date</Col>
-                        </Row>
-                    </ListGroup.Item>
-                    {maintenances.length>0 && maintenances.map((man) => (
-                        <ListGroup.Item
-                            key={man.maintenanceId}
-                            onClick={() => navigate(`${man.maintenanceId}`)}
-                        >
-                            <Row className="align-items-center">
-                                <Col md={2} >{man.maintenanceId}</Col>
-                                <Col md={3} >{man.serviceDate}</Col>
-                                <Col md={2}>{man.nextServiceDate}</Col>
-                            </Row>
-                        </ListGroup.Item>
+
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>Maintenance ID</th>
+                        <th>Vehicle ID</th>
+                        <th>Service Date</th>
+                        <th>End Service Date</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={4} className="text-center">
+                                Loading maintenances list...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && maintenances.length === 0 && (
+                        <tr>
+                            <td colSpan={4} className="text-center document-list-empty">
+                                No maintenances available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && maintenances.map((man) => (
+                        <tr key={man.maintenanceId} onClick={() => navigate(`/ui/maintenance/${man.maintenanceId}`)}>
+                            <td>{man.maintenanceId}</td>
+                            <td>{man.vehicleId}</td>
+                            <td>{new Date(man.serviceDate).toLocaleDateString()}</td>
+                            <td>{man.endServiceDate ? new Date(man.endServiceDate).toLocaleDateString() : 'N/A'}</td>
+                        </tr>
                     ))}
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && maintenances.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading maintenances list..." : "No maintenances available."}
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+                    </tbody>
+                </Table>
             </div>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group
-                            className="mb-3"
-                        >
-                            <Form.Label>From</Form.Label>
-                            <Form.Control type="date" value={from} onChange={(event) => setFrom(event.target.value)}/>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Vehicle</Form.Label>
+                            <div className="input-group">
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Click 'Select' to choose a vehicle"
+                                    readOnly
+                                    value={selectedVehicleIdentifier}
+                                />
+                                <Button variant="primary" onClick={openVehicleModal}>Select</Button>
+                            </div>
                         </Form.Group>
-                        <Form.Group
-                            className="mb-3"
-                        >
-                            <Form.Label>To</Form.Label>
-                            <Form.Control type="date" value={to} onChange={(event) => setTo(event.target.value)}/>
+                        <Form.Group className="mb-3">
+                            <Form.Label>From Date</Form.Label>
+                            <Form.Control type="date" value={fromInput} onChange={(event) => setFromInput(event.target.value)}/>
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>To Date</Form.Label>
+                            <Form.Control type="date" value={toInput} onChange={(event) => setToInput(event.target.value)}/>
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
-                        Clear
-                    </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearFilter}>Clear</Button>
+                    <Button variant="primary" onClick={applyFilters}>Apply</Button>
                 </Modal.Footer>
             </Modal>
+
             <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
@@ -190,38 +289,94 @@ const MaintenanceList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'serviceDate', label: 'Service Date' },
-                                    { value: 'nextServiceDate', label: 'Next Service Date' },
-                                    { value: 'defectDescription', label: 'Defect Description' },
-                                    { value: 'maintenanceDescription', label: 'Maintenance Description' },
+                                    { value: 'endServiceDate', label: 'End Service Date' },
                                 ]}
-                                value={keySort}
-                                onChange={handleKeySortChange}
+                                value={sortByOption}
+                                onChange={handleSortByChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
 
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
-                                onChange={handleSortOrderChange}
+                                value={sortDirectionOption}
+                                onChange={handleSortDirectionChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
-                        Clear
-                    </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearSort}>Clear</Button>
+                    <Button variant="primary" onClick={applySort}>Apply</Button>
                 </Modal.Footer>
+            </Modal>
+
+            <Modal show={showVehicleModal} onHide={() => setShowVehicleModal(false)} size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title>Select a Vehicle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Form.Group className="mb-3">
+                        <Form.Control
+                            type="text"
+                            placeholder="Search by license plate or model..."
+                            value={vehicleSearch}
+                            onChange={e => setVehicleSearch(e.target.value)}
+                            autoFocus
+                        />
+                    </Form.Group>
+                    <Table striped bordered hover responsive>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>License Plate</th>
+                            <th>Model</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {allVehicles && allVehicles
+                            .filter(v =>
+                                v.licensePlate.toLowerCase().includes(vehicleSearch.toLowerCase()) ||
+                                v.carModel.toLowerCase().includes(vehicleSearch.toLowerCase())
+                            )
+                            .map(vehicle => (
+                                <tr key={vehicle.vehicleId}>
+                                    <td>{vehicle.vehicleId}</td>
+                                    <td>{vehicle.licensePlate}</td>
+                                    <td>{vehicle.carModel}</td>
+                                    <td>{vehicle.status}</td>
+                                    <td>
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() => {
+                                                setVehicleIdInput(vehicle.vehicleId.toString());
+                                                setSelectedVehicleIdentifier(`ID: ${vehicle.vehicleId} - ${vehicle.licensePlate}`);
+                                                setShowVehicleModal(false);
+                                            }}
+                                        >
+                                            Select
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </Table>
+                </Modal.Body>
             </Modal>
         </div>
     );

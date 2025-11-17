@@ -5,6 +5,25 @@ spring:
   application:
     name: APIGateway
 
+  # DATABASE CONFIGURATION
+  datasource:
+    url: jdbc:postgresql://localhost:5432/gateway_db
+    username: user3
+    password: pass3
+
+  # FLYWAY CONFIGURATION
+  flyway:
+    target: latest
+    locations: classpath:db/migration
+    url: jdbc:postgresql://localhost:5432/gateway_db
+    user: user3
+    password: pass3
+    schemas: public
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
   security:
     oauth2:
       client:
@@ -66,6 +85,16 @@ spring:
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, vehicles
 
+          # Maintenance Management Service (port 8080)
+          - id: maintenancemanagement_route
+            uri: http://localhost:8080
+            predicates:
+              - Path=/api/v1/maintenances/**, /api/v1/maintenance/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, maintenancemanagement
+
           # Payment Management Service (port 8082)
           - id: paymentmanagement_route
             uri: http://localhost:8082
@@ -75,6 +104,26 @@ spring:
               - RewritePath=/api/v1/orders(?<segment>.*), /api/v1/orders${segment}
               - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
               - SetResponseHeader=Route-Matched, orders
+
+          # Tracking Management Service (port 8085)
+          - id: trackingmanagement_route
+            uri: http://localhost:8085
+            predicates:
+              - Path=/api/v1/coordinates/**
+            filters:
+              - RewritePath=/api/v1/coordinates(?<segment>.*), /api/v1/coordinates${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token
+              - SetResponseHeader=Route-Matched, trackingmanagement
+
+          # Analytics Reporting Service (port 8086)
+          - id: analytics_route
+            uri: http://localhost:8086
+            predicates:
+              - Path=/api/v1/analytics/**
+            filters:
+              - RewritePath=/api/v1/(?<segment>.*), /api/v1/${segment}
+              - TokenRelay= # Aggiungi TokenRelay se devi inoltrare i token agli User Management Services
+              - SetResponseHeader=Route-Matched, analytics
 
           # Frontend UI Redirect (port 5173) - Nota: la direttiva del lab mostra un redirect in un altro modo
           # Devi verificare come il Lab gestisce i redirect con Gateway MVC. L'esempio che hai dato mostra:
@@ -91,7 +140,7 @@ spring:
           # Se /ui/** viene proxato (come nell'esempio), allora i filtri sopra vanno bene.
           - id: ui_redirect_route
             uri: http://localhost:5173 # Questo dovrebbe puntare alla tua UI
-            # uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+#            uri: http://localhost:8080 # Questo dovrebbe puntare alla tua UI // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
             predicates:
               - Path=/ui/**
             filters:

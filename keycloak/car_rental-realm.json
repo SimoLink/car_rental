@@ -27,8 +27,8 @@
   "oauth2DevicePollingInterval" : 5,
   "enabled" : true,
   "sslRequired" : "external",
-  "registrationAllowed" : false,
-  "registrationEmailAsUsername" : false,
+  "registrationAllowed" : true,
+  "registrationEmailAsUsername" : true,
   "rememberMe" : false,
   "verifyEmail" : false,
   "loginWithEmailAllowed" : true,
@@ -54,7 +54,7 @@
       "composites" : {
         "realm" : [ "offline_access", "uma_authorization" ],
         "client" : {
-          "account" : [ "view-profile", "manage-account" ]
+          "account" : [ "manage-account", "view-profile" ]
         }
       },
       "clientRole" : false,
@@ -77,6 +77,14 @@
       "containerId" : "e76f47bf-c802-4524-8336-299d2ee3fddc",
       "attributes" : { }
     }, {
+      "id" : "036d853a-d7a0-49e5-b19b-7bd22edfb79f",
+      "name" : "TRACKING_SYSTEM",
+      "description" : "",
+      "composite" : false,
+      "clientRole" : false,
+      "containerId" : "e76f47bf-c802-4524-8336-299d2ee3fddc",
+      "attributes" : { }
+    }, {
       "id" : "4ec1c932-81df-41ae-916d-e6d937ab62d3",
       "name" : "FLEET_MANAGER",
       "description" : "",
@@ -87,6 +95,14 @@
     }, {
       "id" : "920303cf-a58c-463a-9d99-5792f6cd74a9",
       "name" : "RESERVATION_SYSTEM",
+      "description" : "",
+      "composite" : false,
+      "clientRole" : false,
+      "containerId" : "e76f47bf-c802-4524-8336-299d2ee3fddc",
+      "attributes" : { }
+    }, {
+      "id" : "9ce4671f-8b43-4ded-a0f2-a653a6f6867a",
+      "name" : "ANALYTICS_ROLE",
       "description" : "",
       "composite" : false,
       "clientRole" : false,
@@ -158,7 +174,7 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "realm-management" : [ "view-identity-providers", "view-realm", "create-client", "query-users", "manage-authorization", "query-groups", "manage-clients", "view-authorization", "manage-users", "impersonation", "view-events", "view-clients", "view-users", "query-clients", "manage-events", "manage-realm", "query-realms", "manage-identity-providers" ]
+            "realm-management" : [ "view-identity-providers", "view-realm", "create-client", "query-users", "manage-authorization", "query-groups", "manage-clients", "impersonation", "manage-users", "view-authorization", "view-events", "view-clients", "query-clients", "view-users", "manage-events", "manage-realm", "query-realms", "manage-identity-providers" ]
           }
         },
         "clientRole" : true,
@@ -287,9 +303,11 @@
         "containerId" : "54923eaf-c4f6-4130-adf6-280717391c15",
         "attributes" : { }
       } ],
+      "tracking_user" : [ ],
       "reservation_user" : [ ],
       "security-admin-console" : [ ],
       "admin-cli" : [ ],
+      "analytics_user" : [ ],
       "account-console" : [ ],
       "broker" : [ {
         "id" : "769c01a3-9448-48a7-b2c9-4eefc1541ee9",
@@ -377,7 +395,15 @@
       } ]
     }
   },
-  "groups" : [ ],
+  "groups" : [ {
+    "id" : "77e59f98-80f7-4f46-a7d8-f48111ef2b11",
+    "name" : "Customers",
+    "path" : "/Customers",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ "CUSTOMER" ],
+    "clientRoles" : { }
+  } ],
   "defaultRole" : {
     "id" : "64d490fc-5c82-4913-a775-1045a9ca3687",
     "name" : "default-roles-car_rental",
@@ -386,6 +412,7 @@
     "clientRole" : false,
     "containerId" : "e76f47bf-c802-4524-8336-299d2ee3fddc"
   },
+  "defaultGroups" : [ "/Customers" ],
   "requiredCredentials" : [ "password" ],
   "otpPolicyType" : "totp",
   "otpPolicyAlgorithm" : "HmacSHA1",
@@ -420,7 +447,7 @@
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
   "users" : [ {
     "id" : "cdb782fe-5955-472d-a40e-6a6e4f89ccbc",
-    "username" : "customer1",
+    "username" : "customer1@somesite.com",
     "firstName" : "Customer",
     "lastName" : "1",
     "email" : "customer1@somesite.com",
@@ -443,7 +470,7 @@
     "groups" : [ ]
   }, {
     "id" : "470bb185-5d9d-4c83-804c-607e1164aa02",
-    "username" : "customer2",
+    "username" : "customer2@somesite.com",
     "firstName" : "Customer",
     "lastName" : "2",
     "email" : "customer2@somesite.com",
@@ -466,7 +493,7 @@
     "groups" : [ ]
   }, {
     "id" : "67da66f4-1151-41f1-bab9-29ae0e32d2c2",
-    "username" : "fleet_man1",
+    "username" : "fleet_man1@somesite.com",
     "firstName" : "Fleet",
     "lastName" : "1",
     "email" : "fleet_man1@somesite.com",
@@ -489,7 +516,7 @@
     "groups" : [ ]
   }, {
     "id" : "3554b2ea-0a94-44f1-ae74-84ac66ab6c3b",
-    "username" : "fleet_man2",
+    "username" : "fleet_man2@somesite.com",
     "firstName" : "Fleet",
     "lastName" : "2",
     "email" : "fleet_man2@somesite.com",
@@ -512,7 +539,7 @@
     "groups" : [ ]
   }, {
     "id" : "f5cf8cbb-45b3-458a-89bb-988784c4b967",
-    "username" : "manager1",
+    "username" : "manager1@somesite.com",
     "firstName" : "Manager",
     "lastName" : "1",
     "email" : "manager1@somesite.com",
@@ -535,7 +562,7 @@
     "groups" : [ ]
   }, {
     "id" : "d213d0a8-1b1e-4fbc-a0d0-c697753d5392",
-    "username" : "manager2",
+    "username" : "manager2@somesite.com",
     "firstName" : "Manager",
     "lastName" : "2",
     "email" : "manager2@somesite.com",
@@ -557,6 +584,20 @@
     "notBefore" : 0,
     "groups" : [ ]
   }, {
+    "id" : "49f124c6-e2a8-4e60-9f88-ece005cc0aab",
+    "username" : "service-account-analytics_user",
+    "emailVerified" : false,
+    "createdTimestamp" : 1761051039824,
+    "enabled" : true,
+    "totp" : false,
+    "serviceAccountClientId" : "analytics_user",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-car_rental", "ANALYTICS_ROLE" ],
+    "notBefore" : 0,
+    "groups" : [ "/Customers" ]
+  }, {
     "id" : "6b3bb5b4-6d3b-4b7b-b825-1caff9cbaa7d",
     "username" : "service-account-reservation_user",
     "emailVerified" : false,
@@ -571,8 +612,22 @@
     "notBefore" : 0,
     "groups" : [ ]
   }, {
+    "id" : "37b86986-9a4e-4c65-8d11-eb184ae3da10",
+    "username" : "service-account-tracking_user",
+    "emailVerified" : false,
+    "createdTimestamp" : 1761050551560,
+    "enabled" : true,
+    "totp" : false,
+    "serviceAccountClientId" : "tracking_user",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-car_rental", "TRACKING_SYSTEM" ],
+    "notBefore" : 0,
+    "groups" : [ "/Customers" ]
+  }, {
     "id" : "cbdb7053-7cfd-4bf9-ad3e-dad6c11c2015",
-    "username" : "staff1",
+    "username" : "staff1@somesite.com",
     "firstName" : "Staff",
     "lastName" : "1",
     "email" : "staff1@somesite.com",
@@ -595,7 +650,7 @@
     "groups" : [ ]
   }, {
     "id" : "4efe25fa-2fca-44be-819a-950f2149b379",
-    "username" : "staff2",
+    "username" : "staff2@somesite.com",
     "firstName" : "Staff",
     "lastName" : "2",
     "email" : "staff2@somesite.com",
@@ -720,12 +775,52 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "realm_client" : "false",
-      "client.use.lightweight.access.token.enabled" : "true"
+      "client.use.lightweight.access.token.enabled" : "true",
+      "post.logout.redirect.uris" : "+"
     },
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : true,
     "nodeReRegistrationTimeout" : 0,
     "defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
+  }, {
+    "id" : "28a25c84-7ef3-4adf-b086-de5667a73227",
+    "clientId" : "analytics_user",
+    "name" : "",
+    "description" : "",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "CbBxLTWubadqOjzFwjW5si8L9I43dCk2",
+    "redirectUris" : [ "/*" ],
+    "webOrigins" : [ "/*" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1761051039",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : true,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "profile", "roles", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
   }, {
     "id" : "8db221ff-ba48-43dc-a1ba-cae86c11b2a2",
@@ -748,7 +843,8 @@
     "frontchannelLogout" : false,
     "protocol" : "openid-connect",
     "attributes" : {
-      "realm_client" : "true"
+      "realm_client" : "true",
+      "post.logout.redirect.uris" : "+"
     },
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : false,
@@ -831,7 +927,8 @@
     "frontchannelLogout" : false,
     "protocol" : "openid-connect",
     "attributes" : {
-      "realm_client" : "true"
+      "realm_client" : "true",
+      "post.logout.redirect.uris" : "+"
     },
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : false,
@@ -869,6 +966,7 @@
       "client.secret.creation.time" : "1748711031",
       "backchannel.logout.session.required" : "true",
       "standard.token.exchange.enabled" : "false",
+      "post.logout.redirect.uris" : "+",
       "oauth2.device.authorization.grant.enabled" : "false",
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
@@ -925,6 +1023,45 @@
       }
     } ],
     "defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
+  }, {
+    "id" : "2ba1eba6-296b-4991-8f43-4d5e53a0d85d",
+    "clientId" : "tracking_user",
+    "name" : "",
+    "description" : "",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "WdW6jEGM91Lg4celEmxUOzR71C0T3JD2",
+    "redirectUris" : [ "/*" ],
+    "webOrigins" : [ "/*" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1761050551",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : true,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "profile", "roles", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
   } ],
   "clientScopes" : [ {
@@ -1318,12 +1455,13 @@
       "protocolMapper" : "oidc-organization-membership-mapper",
       "consentRequired" : false,
       "config" : {
-        "id.token.claim" : "true",
         "introspection.token.claim" : "true",
+        "multivalued" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
         "access.token.claim" : "true",
         "claim.name" : "organization",
-        "jsonType.label" : "String",
-        "multivalued" : "true"
+        "jsonType.label" : "String"
       }
     } ]
   }, {
@@ -1344,7 +1482,8 @@
       "config" : {
         "id.token.claim" : "true",
         "introspection.token.claim" : "true",
-        "access.token.claim" : "true"
+        "access.token.claim" : "true",
+        "userinfo.token.claim" : "true"
       }
     } ]
   }, {
@@ -1409,6 +1548,7 @@
       "config" : {
         "introspection.token.claim" : "true",
         "multivalued" : "true",
+        "userinfo.token.claim" : "true",
         "user.attribute" : "foo",
         "id.token.claim" : "true",
         "access.token.claim" : "true",
@@ -1433,8 +1573,9 @@
       "consentRequired" : false,
       "config" : {
         "user.session.note" : "clientHost",
-        "id.token.claim" : "true",
         "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
         "access.token.claim" : "true",
         "claim.name" : "clientHost",
         "jsonType.label" : "String"
@@ -1447,8 +1588,9 @@
       "consentRequired" : false,
       "config" : {
         "user.session.note" : "client_id",
-        "id.token.claim" : "true",
         "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
         "access.token.claim" : "true",
         "claim.name" : "client_id",
         "jsonType.label" : "String"
@@ -1461,8 +1603,9 @@
       "consentRequired" : false,
       "config" : {
         "user.session.note" : "clientAddress",
-        "id.token.claim" : "true",
         "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
         "access.token.claim" : "true",
         "claim.name" : "clientAddress",
         "jsonType.label" : "String"
@@ -1537,8 +1680,9 @@
       "consentRequired" : false,
       "config" : {
         "user.session.note" : "AUTH_TIME",
-        "id.token.claim" : "true",
         "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
         "access.token.claim" : "true",
         "claim.name" : "auth_time",
         "jsonType.label" : "long"
@@ -1595,7 +1739,7 @@
       "subType" : "authenticated",
       "subComponents" : { },
       "config" : {
-        "allowed-protocol-mapper-types" : [ "saml-user-property-mapper", "oidc-sha256-pairwise-sub-mapper", "oidc-usermodel-attribute-mapper", "saml-role-list-mapper", "saml-user-attribute-mapper", "oidc-full-name-mapper", "oidc-usermodel-property-mapper", "oidc-address-mapper" ]
+        "allowed-protocol-mapper-types" : [ "oidc-usermodel-property-mapper", "oidc-usermodel-attribute-mapper", "saml-user-attribute-mapper", "oidc-full-name-mapper", "oidc-sha256-pairwise-sub-mapper", "saml-role-list-mapper", "oidc-address-mapper", "saml-user-property-mapper" ]
       }
     }, {
       "id" : "bc85acce-7002-4713-ae0f-9abb62d78bba",
@@ -1604,7 +1748,7 @@
       "subType" : "anonymous",
       "subComponents" : { },
       "config" : {
-        "allowed-protocol-mapper-types" : [ "saml-user-property-mapper", "oidc-full-name-mapper", "saml-user-attribute-mapper", "oidc-sha256-pairwise-sub-mapper", "oidc-usermodel-property-mapper", "oidc-address-mapper", "oidc-usermodel-attribute-mapper", "saml-role-list-mapper" ]
+        "allowed-protocol-mapper-types" : [ "oidc-usermodel-attribute-mapper", "oidc-sha256-pairwise-sub-mapper", "oidc-address-mapper", "saml-user-attribute-mapper", "oidc-full-name-mapper", "saml-user-property-mapper", "saml-role-list-mapper", "oidc-usermodel-property-mapper" ]
       }
     }, {
       "id" : "916895f0-1f21-4b63-bd01-f1dc758668db",
@@ -1633,6 +1777,14 @@
       "subComponents" : { },
       "config" : {
         "allow-default-scopes" : [ "true" ]
+      }
+    } ],
+    "org.keycloak.userprofile.UserProfileProvider" : [ {
+      "id" : "7b184485-2200-4762-8ac6-f1135199429a",
+      "providerId" : "declarative-user-profile",
+      "subComponents" : { },
+      "config" : {
+        "kc.user.profile.config" : [ "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}" ]
       }
     } ],
     "org.keycloak.keys.KeyProvider" : [ {
@@ -2311,8 +2463,12 @@
     "cibaExpiresIn" : "120",
     "cibaAuthRequestedUserHint" : "login_hint",
     "oauth2DeviceCodeLifespan" : "600",
+    "clientOfflineSessionMaxLifespan" : "0",
     "oauth2DevicePollingInterval" : "5",
+    "clientSessionIdleTimeout" : "0",
     "parRequestUriLifespan" : "60",
+    "clientSessionMaxLifespan" : "0",
+    "clientOfflineSessionIdleTimeout" : "0",
     "cibaInterval" : "5",
     "realmReusableOtpCode" : "false"
   },

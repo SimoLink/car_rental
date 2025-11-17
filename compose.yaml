@@ -1,13 +1,13 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:17'
     container_name: postgres_multi_db
     networks:
       - kfk-net
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-myuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
-      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak
+      POSTGRES_MULTIPLE_DATABASES: reservation_db:user1:pass1,user_db:user2:pass2,payment_db:user_payment:pass_payment,keycloak:keycloak:keycloak,gateway_db:user3:pass3,tracking_db:user4:pass4,analytics_db:user5:pass5
     command : >
       postgres -c wal_level=logical
                -c max_wal_senders=4
@@ -94,6 +94,7 @@ services:
     container_name: car-rental-kafka
     hostname: kafka
     environment:
+      BITNAMI_DEBUG: "true"
       KAFKA_CFG_NODE_ID: 1
       KAFKA_CFG_PROCESS_ROLES: controller,broker
       KAFKA_CFG_LISTENERS: PLAINTEXT_HOST://:9092,CONTROLLER://:9093,PLAINTEXT://:29092
@@ -158,8 +159,6 @@ services:
       CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
       CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
-      CONNECT_PRODUCER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringProducerInterceptor
-      CONNECT_CONSUMER_INTERCEPTOR_CLASSES: io.confluent.monitoring.clients.interceptor.MonitoringConsumerInterceptor
       CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
       CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components,/etc/kafka-connect/jars
       CONNECT_LOG4J_LOGGERS: org.reflections=ERROR
@@ -254,7 +253,38 @@ services:
             "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
             "transforms.unwrap.drop.tombstones": "true",
             "plugin.name": "pgoutput",
+            "producer.bootstrap.servers": "kafka:29092",
+            "consumer.bootstrap.servers": "kafka:29092",
+            "key.converter.schemas.enable": "false",
+            "value.converter.schemas.enable": "false",
+            "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+            "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+            "snapshot.mode": "initial"
+          }
+        }'
         
+        USER_CONNECTOR_CONFIG='{
+          "name": "user-outbox-connector",
+          "config": {
+            "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+            "database.hostname": "postgres",
+            "database.port": "5432",
+            "database.user": "user3",
+            "database.password": "pass3",
+            "database.dbname": "gateway_db",
+        
+            "database.server.name": "users",
+            "slot.name": "user_slot",
+
+            "table.include.list": "public.users_outbox_events",
+            "publication.autocreate.mode": "filtered",
+            "topic.prefix": "user",
+            "transforms": "unwrap",
+            "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+            "transforms.unwrap.drop.tombstones": "true",
+            "plugin.name": "pgoutput",
+            "producer.bootstrap.servers": "kafka:29092",
+            "consumer.bootstrap.servers": "kafka:29092",
             "key.converter.schemas.enable": "false",
             "value.converter.schemas.enable": "false",
             "value.converter": "org.apache.kafka.connect.json.JsonConverter",
@@ -286,6 +316,20 @@ services:
           echo "Connector registered successfully (Status: $$RESPONSE)."
         elif [ "$$RESPONSE" -eq 409 ]; then
           echo "Connector 'payment-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
+        else
+          echo "Failed to register connector. Status code: $$RESPONSE"
+          exit 1
+        fi
+        
+        RESPONSE=$$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          --data "$$USER_CONNECTOR_CONFIG" \
+          http://kafka-connect:8083/connectors/)
+        
+        if [ "$$RESPONSE" -eq 201 ]; then
+          echo "Connector registered successfully (Status: $$RESPONSE)."
+        elif [ "$$RESPONSE" -eq 409 ]; then
+          echo "Connector 'user-outbox-connector' already exists (Status: $$RESPONSE). Skipping registration."
         else
           echo "Failed to register connector. Status code: $$RESPONSE"
           exit 1

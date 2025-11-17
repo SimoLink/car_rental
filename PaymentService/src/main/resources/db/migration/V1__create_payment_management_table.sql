@@ -7,7 +7,7 @@ CREATE TABLE payment_management (
                                 status VARCHAR(20) NOT NULL CHECK (status IN (
                                                                               'CREATED','IN_PROGRESS', 'FAILED', 'CANCELED', 'PAID'
                                     )),
-                                user_id BIGINT NOT NULL,
+                                user_id VARCHAR(255) NOT NULL,
                                 car_model VARCHAR(100) NOT NULL,
                                 amount NUMERIC(10, 2) NOT NULL,
                                 currency VARCHAR(10) NOT NULL,

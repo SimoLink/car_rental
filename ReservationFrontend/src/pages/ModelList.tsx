@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form} from 'react-bootstrap';
+import {Button, Row, Col, Modal, Form, Table} from 'react-bootstrap';
 import { PiTrash } from 'react-icons/pi';
 import { useNavigate } from 'react-router-dom';
 import '../style/list.css';
@@ -15,7 +15,7 @@ const ModelList: React.FC = () => {
     const [carModels, setCarModels] = useState<CarModel[]>([]);
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const [show, setShow] = useState(false);
     const [brand, setBrand] = useState('');
@@ -31,10 +31,11 @@ const ModelList: React.FC = () => {
     const [sort, setSort] = useState<string>('');
     const [filter,setFilter] = useState<{brand: string,model:string,segment:string,engineType: string,transmissionType:string,minCostPerDay: number | null,maxCostPerDay: number | null}>
     ({brand: '',model:'',segment:'',engineType: '',transmissionType:'',minCostPerDay: null,maxCostPerDay: null});
-    const user = useUser();
-    const givenName = user?.principal?.attributes?.given_name;
-    const canEdit = givenName === "Manager" || givenName === "Fleet";
+    const { dbUser, isLoading } = useUser();
+    const PAGE_SIZE = 10;
 
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "FLEET_MANAGER";
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
@@ -69,7 +70,11 @@ const ModelList: React.FC = () => {
                 if(!data)
                     return;
                 setCarModels(data);
-                setTotalPages(2);
+                if (data.length < PAGE_SIZE) {
+                    setTotalPages(currentPage);
+                } else {
+                    setTotalPages(currentPage + 1);
+                }
                 setLoading(false)
             }
             catch (error: unknown) {
@@ -90,6 +95,7 @@ const ModelList: React.FC = () => {
         try{
             await API.deleteCarModel(id);
             setCarModels(carModels.filter(car => car.carModelId !== id));
+            toast.success(`Model #${id} deleted.`);
         }
         catch (error: unknown) {
             if (error instanceof Error) {
@@ -106,18 +112,21 @@ const ModelList: React.FC = () => {
     const handleTransmissionTypeChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setTransmissionType(selectedOption);
+        } else {
+            setTransmissionType({value:'',label:''});
         }
     };
 
     const handleEngineTypeChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setEngineType(selectedOption);
+        } else {
+            setEngineType({value:'',label:''});
         }
     };
 
     const applyFilters = () => {
         setFilter({
-            ...filter,
             brand: brand,
             model: model,
             segment: segment,
@@ -132,12 +141,16 @@ const ModelList: React.FC = () => {
     const handleSortOrderChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setSortOrder(selectedOption);
+        } else {
+            setSortOrder({value: 'asc', label: 'Ascending'});
         }
     };
 
     const handleKeySortChange = (selectedOption: { value: string; label: string } | null) => {
         if (selectedOption) {
             setKeySort(selectedOption);
+        } else {
+            setKeySort({value: 'id', label: 'id'});
         }
     };
 
@@ -153,10 +166,19 @@ const ModelList: React.FC = () => {
         setSort('');
     }
 
-    return (
-        <div>
+    if (isLoading) {
+        return (
+            <div className="layout-container">
+                <h1>Car Models</h1>
+                <p>Loading user permissions...</p>
+            </div>
+        );
+    }
 
-            <div className="d-flex justify-content-between align-items-center">
+    return (
+        <div className="layout-container">
+
+            <div className="layout-container-title">
                 <h1>Car Models</h1>
                 {canEdit && (
                     <Button className='add-button' onClick={() => navigate('new')}>
@@ -164,107 +186,139 @@ const ModelList: React.FC = () => {
                     </Button>
                 )}
             </div>
-            <div className="filter-container">
-                <Button onClick={()=>setShow(true)} className='filter-button'>
-                    Filters
-                </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
+
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShow(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSort(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="document-list">
-        <ListGroup className='document-list-item'>
-          <ListGroup.Item className='document-list-item-header'>
-            <Row>
-              <Col md={2}>ID</Col>
-              <Col md={3}>Name</Col>
-              <Col md={2}>Brand</Col>
-              <Col md={2}></Col>
-            </Row>
-          </ListGroup.Item>
-          {carModels.length>0 && carModels.map((car) => (
-            <ListGroup.Item 
-              key={car.carModelId}
-              onClick={() => navigate(`${car.carModelId}`)}
-              >
-              <Row className="align-items-center">
-                <Col md={2} >{car.carModelId}</Col>
-                <Col md={3} >{car.model}</Col>
-                <Col md={2}>{car.brand}</Col>
-                  <Col md={2} className='fileicon' role="button">
-                      {canEdit && (
-                          <span className='filesymbol' role="button" onClick={async (e) => {
-                              e.stopPropagation();
-                              await deleteCarModel(car.carModelId);
-                          }}>
-          <PiTrash size={22} />
-      </span>
-                      )}
-                  </Col>
 
-              </Row>
-            </ListGroup.Item>
-          ))}
-            <ListGroup.Item className="document-list-empty" hidden={!loading && carModels.length > 0}>
-                <Row>
-                    <Col className="text-center" md={12}>
-                        {loading ? "Loading models list..." : "No models available."}
-                    </Col>
-                </Row>
-            </ListGroup.Item>
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Model</th>
+                        <th>Brand</th>
+                        <th>Segment</th>
+                        <th>Cost/Day</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={6} className="text-center">
+                                Loading models list...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && carModels.length === 0 && (
+                        <tr>
+                            <td colSpan={6} className="text-center document-list-empty">
+                                No models available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && carModels.map((car) => (
+                        <tr key={car.carModelId} onClick={() => navigate(`${car.carModelId}`)}>
+                            <td>{car.carModelId}</td>
+                            <td>{car.model}</td>
+                            <td>{car.brand}</td>
+                            <td>{car.segment}</td>
+                            <td>€{car.costPerDay.toFixed(2)}</td>
+                            <td className="action-cell">
+                                {canEdit && (
+                                    <Button
+                                        variant="outline-danger"
+                                        size="sm"
+                                        className="delete-button"
+                                        title={`Delete model #${car.carModelId}`}
+                                        onClick={async (e) => {
+                                            e.stopPropagation();
+                                            await deleteCarModel(car.carModelId);
+                                        }}
+                                    >
+                                        <PiTrash size={18} />
+                                    </Button>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </Table>
+            </div>
 
-        </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
-    </div>
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Brand</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={brand}
-                                onChange={(e) => setBrand(e.target.value)}
-                            />
-                        </Form.Group>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Brand</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={brand}
+                                        onChange={(e) => setBrand(e.target.value)}
+                                        placeholder="Enter brand"
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Model</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={model}
+                                        onChange={(e) => setModel(e.target.value)}
+                                        placeholder="Enter model"
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Segment</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={segment}
+                                        onChange={(e) => setSegment(e.target.value)}
+                                        placeholder="Enter segment"
+                                    />
+                                </Form.Group>
+                            </Col>
 
-                        <Form.Group className="mb-3">
-                            <Form.Label>Model</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={model}
-                                onChange={(e) => setModel(e.target.value)}
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Segment</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={segment}
-                                onChange={(e) => setSegment(e.target.value)}
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Engine Type</Form.Label>
-                            <Select
-                            options={engineTypeOptions}
-                            value={engineType}
-                            onChange={handleEngineTypeChange}/>
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Transmission Type</Form.Label>
-                            <Select
-                                options={transmissionTypeOptions}
-                                value={transmissionType}
-                                onChange={handleTransmissionTypeChange}/>
-                        </Form.Group>
-
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Engine Type</Form.Label>
+                                    <Select
+                                        classNamePrefix="custom-select"
+                                        options={engineTypeOptions}
+                                        value={engineType.value ? engineType : null}
+                                        onChange={handleEngineTypeChange}
+                                        placeholder="Select engine type"
+                                        isClearable
+                                    />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Transmission Type</Form.Label>
+                                    <Select
+                                        classNamePrefix="custom-select"
+                                        options={transmissionTypeOptions}
+                                        value={transmissionType.value ? transmissionType : null}
+                                        onChange={handleTransmissionTypeChange}
+                                        placeholder="Select transmission"
+                                        isClearable
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
@@ -272,7 +326,8 @@ const ModelList: React.FC = () => {
                                     <Form.Control
                                         type="number"
                                         value={minCostPerDay || ''}
-                                        onChange={(e) => setMinCostPerDay(Number(e.target.value))}
+                                        onChange={(e) => setMinCostPerDay(e.target.value ? Number(e.target.value) : null)}
+                                        placeholder="Min €"
                                     />
                                 </Form.Group>
                             </Col>
@@ -282,7 +337,8 @@ const ModelList: React.FC = () => {
                                     <Form.Control
                                         type="number"
                                         value={maxCostPerDay || ''}
-                                        onChange={(e) => setMaxCostPerDay(Number(e.target.value))}
+                                        onChange={(e) => setMaxCostPerDay(e.target.value ? Number(e.target.value) : null)}
+                                        placeholder="Max €"
                                     />
                                 </Form.Group>
                             </Col>
@@ -290,18 +346,12 @@ const ModelList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
-                        Clear
-                    </Button>
-                    <Button variant="light" onClick={() => setShow(false)}>
-                        Close
-                    </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearFilter}>Clear</Button>
+                    <Button variant="primary" onClick={applyFilters}>Apply</Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={showSort}>
+
+            <Modal show={showSort} onHide={() => setShowSort(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Sort</Modal.Title>
                 </Modal.Header>
@@ -310,41 +360,41 @@ const ModelList: React.FC = () => {
                         <Form.Group className="mb-3">
                             <Form.Label>Sort By</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'brand', label: 'Brand' },
                                     { value: 'model', label: 'Model' },
                                     { value: 'segment', label: 'Segment' },
                                     { value: 'engineType', label: 'Engine Type' },
                                     { value: 'transmissionType', label: 'Transmission Type' },
+                                    { value: 'costPerDay', label: 'Cost Per Day'}
                                 ]}
-                                value={keySort}
+                                value={keySort.value ? keySort : null}
                                 onChange={handleKeySortChange}
+                                placeholder="Select field..."
+                                isClearable
                             />
                         </Form.Group>
 
                         <Form.Group className="mb-3">
                             <Form.Label>Order</Form.Label>
                             <Select
+                                classNamePrefix="custom-select"
                                 options={[
                                     { value: 'asc', label: 'Ascending' },
                                     { value: 'desc', label: 'Descending' },
                                 ]}
-                                value={sortOrder}
+                                value={sortOrder.value ? sortOrder : null}
                                 onChange={handleSortOrderChange}
+                                placeholder="Select order..."
+                                isClearable
                             />
                         </Form.Group>
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
-                        Clear
-                    </Button>
-                    <Button variant="light" onClick={() => setShowSort(false)}>
-                        Close
-                    </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
-                        Apply
-                    </Button>
+                    <Button variant="secondary" onClick={clearSort}>Clear</Button>
+                    <Button variant="primary" onClick={applySort}>Apply</Button>
                 </Modal.Footer>
             </Modal>
         </div>

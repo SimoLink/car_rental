@@ -22,6 +22,12 @@ import polito.wa2.reservationservice.externals.UserManagementServiceClient // <-
 import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import polito.wa2.reservationservice.outbox.OutBoxCancellationDTO
+import polito.wa2.reservationservice.outbox.OutBoxCreationDTO
+import polito.wa2.reservationservice.outbox.OutBoxReturnDTO
+import polito.wa2.reservationservice.outbox.OutBoxUpdateDTO
+import polito.wa2.reservationservice.repositories.MaintenanceRecordRepository
+import java.time.LocalDate
 
 fun calculateCarLevel(
     costPerDay: Double,
@@ -36,35 +42,31 @@ fun calculateCarLevel(
     }
 }
 
-@Serializable
-data class payload(
-    val reservationId: Long,
-    val userId: Long?,
-    val carModel: String?,
-    val price: Double?
-)
-
-
 
 @Service
 class ReservationService(
     private val reservationRepository: polito.wa2.reservationservice.repositories.ReservationRepository,
     private val vehicleRepository: polito.wa2.reservationservice.repositories.VehicleRepository,
+    private val maintenanceRecordRepository: polito.wa2.reservationservice.repositories.MaintenanceRecordRepository,
     // private val restTemplate: RestTemplate,
     // @Value("\${user.service.url}")
     // private val userServiceUrl: String,
     private val outboxService: polito.wa2.reservationservice.outbox.OutboxService,
-    private val userManagementServiceClient: UserManagementServiceClient
+    private val userManagementServiceClient: UserManagementServiceClient,
+    private val emailService: EmailService
+
 ) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+// ReservationService.kt -> getAllReservations
 
     fun getAllReservations(
         page: Int,
         size: Int,
         sortDirection: String,
         sortBy: String,
-        userId: Long?,
+        userId: String?,
         vehicleId: Long?,
         startDate: LocalDateTime?,
         endDate: LocalDateTime? ): List<ReservationDTO> {
@@ -72,10 +74,25 @@ class ReservationService(
         if (sortDirection != "ASC" && sortDirection != "DESC") {
             throw IllegalArgumentException("Invalid sort direction: $sortDirection. Allowed values are 'ASC' or 'DESC'.")
         }
-        val list = listOf("id", "userId", "vehicleId", "startDate", "endDate")
-        if (!list.contains(sortBy)) {
+
+        // --- INIZIO BLOCCO MODIFICATO ---
+        val sortFieldMapping = mapOf(
+            "id" to "id",
+            "startDate" to "startDate",
+            "endDate" to "endDate",
+            "status" to "status",
+            "userId" to "userId",
+            "vehicleId" to "vehicle.vehicleId" // Mappiamo "vehicleId" al path corretto
+        )
+
+        if (!sortFieldMapping.containsKey(sortBy)) {
             throw IllegalArgumentException("Invalid sort field: $sortBy.")
         }
+
+        val actualSortBy = sortFieldMapping[sortBy]!! // Otteniamo il path corretto per l'ordinamento
+        // --- FINE BLOCCO MODIFICATO ---
+
+
         if (page < 0 || size <= 0) {
             throw IllegalArgumentException("Page must be greater than or equal to 0 and size must be greater than 0")
         }
@@ -87,7 +104,7 @@ class ReservationService(
         val pageable = PageRequest.of(
             page,
             size,
-            Sort.by(Sort.Order(Sort.Direction.valueOf(sortDirection.uppercase()), sortBy))
+            Sort.by(Sort.Order(Sort.Direction.valueOf(sortDirection.uppercase()), actualSortBy)) // <-- USA IL CAMPO MAPPATO
         )
 
         val spec = ReservationSpecification.buildReservationSpecification(userId, vehicleId, startDate, endDate)
@@ -104,7 +121,7 @@ class ReservationService(
 
     @Transactional
     fun createReservation(
-        userId: Long,
+        userId: String,
         vehicleId: Long,
         startDate: LocalDateTime,
         endDate: LocalDateTime
@@ -114,12 +131,15 @@ class ReservationService(
         if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, 0)) {
             throw VehicleNotAvailable("Vehicle not available")
         }
+        if(!maintenanceRecordRepository.isCarAvailable(vehicleId,startDate,endDate)) {
+            throw VehicleNotAvailable("Vehicle not available due to maintenance")
+        }
         val vehicle = vehicleRepository.lockVehicleById(vehicleId)
             ?: throw NoSuchElementException("Vehicle not found")
 
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId.toString())
+            userManagementServiceClient.getUserDetails(userId)
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
@@ -145,11 +165,24 @@ class ReservationService(
 
 
         val res = reservationRepository.save(reservation.toEntity(vehicle)).toDTO()
-
-        val payload = payload(
+        val payload= OutBoxCreationDTO(
             reservationId = res.reservationId,
-            userId = reservation.userId,
+            userId = res.userId,
+            brand = vehicle.carModel.brand,
             carModel = vehicle.carModel.model,
+            modelYear = vehicle.carModel.modelYear,
+            segment = vehicle.carModel.segment,
+            airConditioning = vehicle.carModel.airConditioning,
+            usb = vehicle.carModel.infotainmentOptions.contains("usb"),
+            radio = vehicle.carModel.infotainmentOptions.contains("radio"),
+            bluetooth = vehicle.carModel.infotainmentOptions.contains("bluetooth"),
+            category = vehicle.carModel.category,
+            engineType = vehicle.carModel.engineType,
+            transmissionType = vehicle.carModel.transmissionType,
+            costPerDay = vehicle.carModel.costPerDay,
+            vin = vehicle.vin,
+            startDate = res.startDate.toString(),
+            endDate = res.endDate.toString(),
             price = vehicle.carModel.costPerDay * (reservation.endDate.toLocalDate().toEpochDay() - reservation.startDate.toLocalDate().toEpochDay())
         )
 
@@ -159,6 +192,20 @@ class ReservationService(
             payload = Json.encodeToString(payload),
             type = "ReservationCreation"
         )
+
+        try {
+            emailService.sendReservationConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = res.reservationId.toString(),
+                carModel = vehicle.carModel.model,
+                startDate = startDate,
+                endDate = endDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send reservation confirmation email: ${e.message}")
+        }
+
         logger.info("Created new reservation with id ${res.reservationId} for vehicle with id $vehicleId for user with id $userId")
         return res
     }
@@ -166,28 +213,23 @@ class ReservationService(
     @Transactional
     fun updateReservation(
         reservationId: Long,
-        userId: Long,
-        vehicleId: Long,
-        startDate: LocalDateTime,
-        endDate: LocalDateTime
+        userId: String,
+        vehicleId: Long
     ): ReservationDTO {
         val vehicle = vehicleRepository.lockVehicleById(vehicleId)
             ?: throw NoSuchElementException("Vehicle with id $vehicleId not found")
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with id $reservationId not found")
 
-        if (reservation.status != ReservationStatus.valueOf("PENDING_PAYMENT").name) {
-            throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows updates")
-        }
         val user = try{
             // USE UserManagementServiceClient
-            userManagementServiceClient.getUserDetails(userId.toString())
+            userManagementServiceClient.getUserDetails(userId)
         } catch (e: Exception) {
             logger.error("Error fetching user details for ID: $userId", e)
             throw NoSuchElementException("User with id $userId not found or unreachable service: ${e.message}")
         }
         val score = calculateCarLevel(vehicle.carModel.costPerDay,
-            (endDate.toLocalDate().toEpochDay() - startDate.toLocalDate().toEpochDay())
+            (reservation.endDate.toLocalDate().toEpochDay() - reservation.startDate.toLocalDate().toEpochDay())
         )
 
         if((user["reliabilityScore"] as? Int ?: 0)  < score) { // user is now Map<*, *>
@@ -196,18 +238,27 @@ class ReservationService(
         if (reservation.userId != userId) {
             throw IllegalArgumentException("User ID does not match the reservation's user ID")
         }
-        if(!reservationRepository.isCarAvailable(vehicleId, startDate, endDate, reservationId)) {
+        if(!reservationRepository.isCarAvailable(vehicleId, reservation.startDate, reservation.endDate, reservationId)) {
             throw VehicleNotAvailable("Vehicle with id $vehicleId is not available for the selected dates.")
         }
 
-        reservation.startDate = startDate
-        reservation.endDate = endDate
-
-        val payload = payload(
+        reservation.vehicle = vehicle
+        val payload= OutBoxUpdateDTO(
             reservationId = reservation.id,
             userId = reservation.userId,
+            brand = vehicle.carModel.brand,
             carModel = vehicle.carModel.model,
-            price = vehicle.carModel.costPerDay * (reservation.endDate.toLocalDate().toEpochDay() - reservation.startDate.toLocalDate().toEpochDay())
+            modelYear = vehicle.carModel.modelYear,
+            segment = vehicle.carModel.segment,
+            airConditioning = vehicle.carModel.airConditioning,
+            usb = vehicle.carModel.infotainmentOptions.contains("usb"),
+            radio = vehicle.carModel.infotainmentOptions.contains("radio"),
+            bluetooth = vehicle.carModel.infotainmentOptions.contains("bluetooth"),
+            category = vehicle.carModel.category,
+            engineType = vehicle.carModel.engineType,
+            transmissionType = vehicle.carModel.transmissionType,
+            costPerDay = vehicle.carModel.costPerDay,
+            vin = vehicle.vin
         )
 
         outboxService.createOutboxEvent(
@@ -218,20 +269,39 @@ class ReservationService(
         )
 
         val res = reservationRepository.save(reservation).toDTO()
+
+        try {
+            emailService.sendReservationUpdateEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = res.reservationId.toString(),
+                carModel = vehicle.carModel.model,
+                newStartDate = reservation.startDate,
+                newEndDate = reservation.endDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send reservation update email: ${e.message}")
+        }
+
         logger.info("Updated reservation with id ${res.reservationId} for vehicle with id $vehicleId for user with id $userId")
         return res
     }
 
     @Transactional
-    fun deleteReservation(reservationId: Long) {
+    fun deleteReservation(reservationId: Long, reason: String? = null) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
 
-        val payload = payload(
-            reservationId = reservation.id,
-            userId = null,
-            carModel = null,
-            price = null
+        // 📧 Recupera i dati utente
+        val customer = try {
+            userManagementServiceClient.getUserDetails(reservation.userId)
+        } catch (e: Exception) {
+            logger.error("Error fetching user details for email notification: ${e.message}")
+            null
+        }
+
+        val payload= OutBoxCancellationDTO(
+            reservationId = reservation.id
         )
 
         outboxService.createOutboxEvent(
@@ -243,6 +313,21 @@ class ReservationService(
 
         reservationRepository.delete(reservation)
         logger.info("Deleted reservation with id $reservationId")
+
+        // 📧 Invia email di notifica
+        if (customer != null) {
+            try {
+                emailService.sendReservationCancellationEmail(
+                    customerEmail = customer["email"] as String,
+                    customerName = customer["name"] as String,
+                    reservationId = reservationId.toString(),
+                    reason = reason
+                )
+            } catch (e: Exception) {
+                logger.error("Failed to send cancellation email: ${e.message}")
+                // Non bloccare l'operazione se l'email fallisce
+            }
+        }
     }
 
     @Transactional
@@ -254,37 +339,73 @@ class ReservationService(
         }
         reservation.status = ReservationStatus.IN_USE.name
         reservationRepository.save(reservation)
+
+        try {
+            val user = userManagementServiceClient.getUserDetails(reservation.userId)
+            emailService.sendPickupConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = reservationId.toString()
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send pickup confirmation email: ${e.message}")
+        }
+
         logger.info("Picked up reservation with id $reservationId")
     }
 
+
     @Transactional
-    fun returnReservation(reservationId: Long, damage: Array<Int>) {
+    fun returnReservation(reservationId: Long, damage: Array<Int>, returnDate: LocalDateTime, kmDriven: Int) {
         val reservation = reservationRepository.lockReservationByReservationId(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
+
         if(reservation.status != ReservationStatus.valueOf("IN_USE").name) {
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
-        reservation.status = ReservationStatus.COMPLETED.name
-        var delta = 0
-        if(damage.isNotEmpty()) {
-            damage.forEach {
-                it -> delta -= it
-            }
-        }else
-            delta += 5
-        try{
-            // USE UserManagementServiceClient for GET
-            userManagementServiceClient.getUserDetails(reservation.userId.toString()) // Use toString() for userId
-        } catch (e: Exception) {
-            logger.error("Error fetching user details for ID: ${reservation.userId}", e)
-            throw NoSuchElementException("User with id ${reservation.userId} not found or unreachable service: ${e.message}")
-        }
-        // USE UserManagementServiceClient for PUT
-        userManagementServiceClient.updateUserReliability(reservation.userId.toString(), delta) // Use toString() for userId
 
+        val vehicle = vehicleRepository.lockVehicleById(reservation.vehicle.vehicleId)
+            ?: throw NoSuchElementException("Vehicle with id ${reservation.vehicle.vehicleId} not found")
+        vehicle.kilometresTravelled += kmDriven
+        vehicleRepository.save(vehicle)
+        reservation.status = ReservationStatus.COMPLETED.name
+        reservation.returnDate = returnDate
+
+        var delta = 0
+        if(damage.isNotEmpty()) damage.forEach { delta -= it } else delta += 5
+
+        userManagementServiceClient.getUserDetails(reservation.userId)
+        userManagementServiceClient.updateUserReliability(reservation.userId, delta)
         reservationRepository.save(reservation)
+
+        try {
+            val user = userManagementServiceClient.getUserDetails(reservation.userId)
+            emailService.sendReturnConfirmationEmail(
+                customerEmail = user["email"] as String,
+                customerName = user["name"] as String,
+                reservationId = reservationId.toString(),
+                returnDate = returnDate
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to send return confirmation email: ${e.message}")
+        }
+
+        val payload= OutBoxReturnDTO(
+            reservationId = reservationId,
+            returnDate = returnDate.toString(),
+            kmDriven = kmDriven
+        )
+
+        outboxService.createOutboxEvent(
+            aggregateType = "reservation",
+            aggregateId = reservation.id.toString(),
+            payload = Json.encodeToString(payload),
+            type = "ReservationReturn"
+        )
+
         logger.info("Returned reservation with id $reservationId")
     }
+
 
     fun updateReservationStatus(reservationId: Long, status: String) {
         val reservation = reservationRepository.findByIdOrNull(reservationId)
@@ -296,6 +417,6 @@ class ReservationService(
     fun isReservationOwnedBy(reservationId: Long, userId: String): Boolean {
         val reservation = reservationRepository.findByIdOrNull(reservationId)
             ?: throw ReservationNotFound("Reservation with $reservationId ID not found")
-        return reservation.userId.toString() == userId
+        return reservation.userId == userId
     }
 }

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Col, Row, Spinner } from 'react-bootstrap';
+import { Col, Row, Spinner, Form } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { User } from '../utils/interfaces.ts';
 import { toast } from 'react-toastify';
 import { HiArrowUturnLeft } from 'react-icons/hi2';
 import { PiNotePencilThin, PiTrashThin } from 'react-icons/pi';
 import '../style/form.css';
+import '../style/list.css';
 import API from '../service/API.ts';
+import { useUser } from './UserContext.tsx';
 
 const UserDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -14,13 +16,38 @@ const UserDetail: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    const { dbUser, isLoading: isAuthLoading } = useUser();
+
+    if (isAuthLoading) {
+        return (
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border" />
+                <p>Verifying permissions...</p>
+            </div>
+        );
+    }
+
+    const isCustomerViewingOthersProfile =
+        dbUser &&
+        dbUser.role === 'CUSTOMER' &&
+        typeof dbUser.id !== 'undefined' &&
+        dbUser.id.toString() !== id;
+
+    if (isCustomerViewingOthersProfile) {
+        return (
+            <div className="layout-container text-center mt-4">
+                <h2 className="text-danger p-4">Access Denied</h2>
+                <p>You only have permission to view your own profile.</p>
+            </div>
+        );
+    }
+
     useEffect(() => {
         const fetchUser = async () => {
             if (!id) return;
             try {
-                const data = await API.getUser(parseInt(id));
+                const data = await API.getUser(id);
                 setUser(data);
-                setLoading(false);
             } catch (error: unknown) {
                 if (error instanceof Error) {
                     console.error(error);
@@ -32,8 +59,9 @@ const UserDetail: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+            } finally {
+                setLoading(false);
             }
-
         };
 
         void fetchUser();
@@ -58,12 +86,11 @@ const UserDetail: React.FC = () => {
                 toast.error('An unknown error occurred.');
             }
         }
-
     };
 
     if (loading) {
         return (
-            <div className="text-center mt-5">
+            <div className="layout-container text-center mt-5">
                 <Spinner animation="border" />
                 <p>Loading user details...</p>
             </div>
@@ -72,7 +99,7 @@ const UserDetail: React.FC = () => {
 
     if (!user) {
         return (
-            <div className="text-center mt-5">
+            <div className="layout-container text-center mt-5">
                 <p>User not found.</p>
             </div>
         );
@@ -80,53 +107,62 @@ const UserDetail: React.FC = () => {
 
     return (
         <div className="form-container">
-            <h2 className="form-container-title">
-                <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
-                User #{user.id}
-                <div className="icon-buttons">
-                    <PiNotePencilThin className="edit-button" onClick={() => navigate(`/ui/users/${user.id}/edit`)} />
-                    <PiTrashThin className="delete-button" onClick={handleDelete} />
+            <div className="form-container-title">
+                <div className="form-title-left">
+                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
+                    <h2>{user.name}</h2>
                 </div>
-            </h2>
+                <div className="form-title-actions">
+                    <PiNotePencilThin className="edit-button" onClick={() => navigate(`/ui/users/${user.id}/edit`)} />
+                    <PiTrashThin className="delete-button-icon" onClick={handleDelete} />
+                </div>
+            </div>
 
+            <Form>
+                <Row>
+                    <Col md={6}>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Name</Form.Label>
+                            <Form.Control readOnly value={user.name} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Email</Form.Label>
+                            <Form.Control readOnly value={user.email} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Phone Number</Form.Label>
+                            <Form.Control readOnly value={user.phoneNumber} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Address</Form.Label>
+                            <Form.Control readOnly value={user.address} />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Date of Birth</Form.Label>
+                            <Form.Control readOnly value={user.dateOfBirth} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Role</Form.Label>
+                            <Form.Control readOnly value={user.role} />
+                        </Form.Group>
 
-            <Row className="mb-3">
-                <Col md={4}><strong>Name:</strong></Col>
-                <Col md={8}>{user.name}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Email:</strong></Col>
-                <Col md={8}>{user.email}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Phone Number:</strong></Col>
-                <Col md={8}>{user.phoneNumber}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Address:</strong></Col>
-                <Col md={8}>{user.address}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Date of Birth:</strong></Col>
-                <Col md={8}>{user.dateOfBirth}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Role:</strong></Col>
-                <Col md={8}>{user.role}</Col>
-            </Row>
-
-            {user.role === 'CUSTOMER' && (
-                <>
-                    <Row className="mb-3">
-                        <Col md={4}><strong>Reliability Score:</strong></Col>
-                        <Col md={8}>{user.reliabilityScore ?? 'N/A'}</Col>
-                    </Row>
-                    <Row className="mb-3">
-                        <Col md={4}><strong>Preferences:</strong></Col>
-                        <Col md={8}>{user.preferences ?? 'N/A'}</Col>
-                    </Row>
-                </>
-            )}
+                        {user.role === 'CUSTOMER' && (
+                            <>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Reliability Score</Form.Label>
+                                    <Form.Control readOnly value={user.reliabilityScore ?? 'N/A'} />
+                                </Form.Group>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Preferences</Form.Label>
+                                    <Form.Control readOnly value={user.preferences ?? 'N/A'} />
+                                </Form.Group>
+                            </>
+                        )}
+                    </Col>
+                </Row>
+            </Form>
         </div>
     );
 };

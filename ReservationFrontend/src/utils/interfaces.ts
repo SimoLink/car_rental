@@ -31,13 +31,23 @@ export const infotainmentOptionsList = [
     { value: "bluetooth", label: "Bluetooth" },
 ];
 
+export type ReservationStatus = "PENDING_PAYMENT" | "CONFIRMED" | "IN_USE" | "COMPLETED" | "PAYMENT_IN_PROGRESS";
+
 export interface MaintenanceRecord {
     maintenanceId: number;
     vehicleId: number;
     defectDescription?: string;
     maintenanceDescription?: string;
-    serviceDate: string; // ISO date string
-    nextServiceDate?: string; // optional, ISO date string
+    serviceDate: string;
+    endServiceDate?: string;
+}
+
+export interface CreateMaintenancePayload {
+    vehicleId: number;
+    defectDescription?: string;
+    maintenanceDescription?: string;
+    serviceDate: string;
+    endServiceDate?: string;
 }
 
 export interface CarModel {
@@ -74,7 +84,7 @@ export interface NoteInt{
     id: number;
     content: string;
     author: string;
-    createdAt: string; // ISO date string
+    createdAt: string;
 }
 
 export interface Reservation {
@@ -82,18 +92,19 @@ export interface Reservation {
     startDate: string;
     endDate: string;
     vehicleId: number;
-    userId: number;
-    status: string;
+    userId: string;
+    status: ReservationStatus;
+    returnDate?: string | null;
 }
 
 export interface VehicleWithDetails extends VehicleInt {
     carModelDetails: CarModel;
 }
 
-export type Role = "CUSTOMER" | "STAFF" | "FLEET_MANAGER";
+export type Role = "CUSTOMER" | "STAFF" | "FLEET_MANAGER" | "MANAGER";
 
 export interface User {
-    id?: number;
+    id?: string;
     name: string;
     email: string;
     phoneNumber: string;
@@ -102,4 +113,58 @@ export interface User {
     role: Role;
     reliabilityScore?: number;
     preferences?: string;
+}
+
+export interface Coordinate {
+    trackingId?: number;
+    vehicleId?: number;
+    reservationId?: number;
+    latitude?: number;
+    longitude?: number;
+    timestamp?: string;
+}
+
+export interface AnalyticsReporting {
+    id: number;
+    reservationId: number;
+    status: string;
+    userId: string;
+    brand: string;
+    carModel: string;
+    modelYear: number;
+    segment: string;
+    airConditioning: boolean;
+    usb: boolean;
+    radio: boolean;
+    bluetooth: boolean;
+    category: string;
+    engineType: string;
+    transmissionType: string;
+    costPerDay: number;
+    vin: string;
+    startDate: string;
+    endDate: string;
+    returnDate: string | null;
+    price: number;
+    changedCar: boolean;
+    kmDriven: number | null;
+}
+
+export interface StatisticsDTO {
+    description: string;
+    firstValue: number;
+    secondValue: number;
+}
+
+export interface UsageDTO {
+    brand: string;
+    carModel: string;
+    modelYear: number;
+    segment: string;
+    category: string;
+    engineType: string;
+    transmissionType: string;
+    hours: string;
+    kmDriven: number;
+    totalReservation: number;
 }

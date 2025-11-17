@@ -18,7 +18,7 @@ class PaymentOrder(
     var paypalOrderId: String? = null,
 
     @Column(name = "user_id", nullable = false)
-    var userId: Long,
+    var userId: String,
 
     @Column(name = "car_model", nullable = false)
     var carModel: String,

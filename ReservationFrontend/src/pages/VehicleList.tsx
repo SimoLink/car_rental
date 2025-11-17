@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import {Button, ListGroup, Row, Col, Modal, Form} from 'react-bootstrap';
+import {Button, Modal, Form, Table} from 'react-bootstrap';
 import { PiTrash } from 'react-icons/pi';
 import { useNavigate } from 'react-router-dom';
 import '../style/list.css';
-import '../style/form.css'
+import '../style/form.css';
 import Pagination from "../components/Pagination.tsx";
 import API from "../service/API.ts";
 import {CarModel, VehicleInt, vehicleStatusOptions} from "../utils/interfaces.ts";
 import Select from "react-select";
 import {toast} from "react-toastify";
+import {useUser} from "./UserContext.tsx";
 
-const ModelList: React.FC = () => {
+const VehicleList: React.FC = () => {
     const [vehicles, setVehicles] = useState<VehicleInt[]>([]);
     const navigate = useNavigate();
     const [currentPage, setCurrentPage] = useState(1);
@@ -34,20 +35,36 @@ const ModelList: React.FC = () => {
         order: '',
     });
 
+    const { dbUser, isLoading } = useUser();
+    const PAGE_SIZE = 10;
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "FLEET_MANAGER";
+
     useEffect(() => {
         setLoading(true)
         const loadData = async() => {
             setTotalPages(1)
             try{
-                const data : VehicleInt[] | undefined = await API.getAllVehicles(currentPage-1,10,filter.carModelId,filter.status,filter.pendingCleaningOrRepairs,sort.key,sort.order);
+                const data : VehicleInt[] | undefined = await API.getAllVehicles(currentPage-1,PAGE_SIZE,filter.carModelId,filter.status,filter.pendingCleaningOrRepairs,sort.key,sort.order);
                 const cars = await API.getAllCarModels(0,100,'','','','','',null,null,'');
-                if(!cars)
-                    return
-                setCarModels(cars)
-                if(!data)
-                    return
-                setVehicles(data);
-                setLoading(false)
+                if(cars) {
+                    setCarModels(cars)
+                }
+
+                if(data && data.length > 0) {
+                    setVehicles(data);
+
+                    if (data.length < PAGE_SIZE) {
+                        setTotalPages(currentPage);
+                    } else {
+                        setTotalPages(currentPage + 1);
+                    }
+
+                } else {
+                    setVehicles([]);
+                    setTotalPages(currentPage);
+                }
+
             }
             catch (error: unknown) {
                 if (error instanceof Error) {
@@ -60,6 +77,9 @@ const ModelList: React.FC = () => {
                     console.error('Unknown error', error);
                     toast.error('An unknown error occurred.');
                 }
+                setTotalPages(currentPage);
+            } finally {
+                setLoading(false);
             }
 
         }
@@ -104,6 +124,7 @@ const ModelList: React.FC = () => {
     const deleteVehicle = async (id: number) => {
         await API.deleteVehicle(id);
         setVehicles((prevVehicles) => prevVehicles.filter((vehicle) => vehicle.vehicleId !== id));
+        toast.success(`Vehicle #${id} deleted.`);
     }
 
     const handleClose = () => setShow(false);
@@ -146,81 +167,110 @@ const ModelList: React.FC = () => {
         });
     }
 
+    if (isLoading) {
+        return (
+            <div className="layout-container">
+                <h1>Vehicles List</h1>
+                <p>Loading user permissions...</p>
+            </div>
+        );
+    }
+
     return (
-        <div>
-            <div className="d-flex justify-content-between align-items-center">
+        <div className="layout-container">
+            <div className="layout-container-title">
                 <h1>Vehicles</h1>
-                <Button className='add-button' onClick={() => navigate('new')}>
+                { canEdit && <Button className='add-button' onClick={() => navigate('new')}>
                     Add Vehicle
-                </Button>
+                </Button> }
             </div>
-            <div className="filter-container">
-            <Button onClick={()=>setShow(true)} className='filter-button'>
-                Filters
-            </Button>
-                <Button className='filter-button' onClick={()=>setShowSort(true)}>
-                    Sort
-                </Button>
+
+            <div className="controls-container">
+                <div style={{ flexGrow: 1 }}></div>
+                <div className="filter-buttons">
+                    <Button onClick={()=>setShow(true)} className='filter-button'>
+                        Filters
+                    </Button>
+                    <Button className='filter-button' onClick={()=>setShowSort(true)}>
+                        Sort
+                    </Button>
+                </div>
             </div>
-            <div className="document-list">
-                <ListGroup className='document-list-item'>
-                    <ListGroup.Item className='document-list-item-header'>
-                        <Row>
-                            <Col md={2}>License Plate</Col>
-                            <Col md={3}>Model</Col>
-                            <Col md={2}>Availability</Col>
-                            <Col md={2}></Col>
-                        </Row>
-                    </ListGroup.Item>
-                    {vehicles.length > 0 && vehicles.map((car) => (
-                        <ListGroup.Item
-                            key={car.vehicleId}
-                            onClick={() => navigate(`${car.vehicleId}`)}
-                        >
-                            <Row className="align-items-center">
-                                <Col md={2} >{car.licensePlate}</Col>
-                                <Col md={3} >{car.carModel}</Col>
-                                <Col md={2}>{car.status}</Col>
-                                <Col md={2} className='fileicon' role="button">
-                  <span className='filesymbol' role="button" onClick={async (e) => {
-                      e.stopPropagation();
-                      await deleteVehicle(car.vehicleId);
-                  }}>
-                      <PiTrash size={22}></PiTrash>
-                  </span>
-                                </Col>
-                            </Row>
-                        </ListGroup.Item>
+
+            <div className="table-wrapper">
+                <Table hover className="reservation-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>License Plate</th>
+                        <th>Model</th>
+                        <th>Status</th>
+                        <th>Kilometres</th>
+                        <th>Needs Service</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {loading && (
+                        <tr>
+                            <td colSpan={7} className="text-center">
+                                Loading vehicles list...
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && vehicles.length === 0 && (
+                        <tr>
+                            <td colSpan={7} className="text-center document-list-empty">
+                                No vehicle available.
+                            </td>
+                        </tr>
+                    )}
+                    {!loading && vehicles.map((car) => (
+                        <tr key={car.vehicleId} onClick={() => navigate(`${car.vehicleId}`)}>
+                            <td>{car.vehicleId}</td>
+                            <td>{car.licensePlate}</td>
+                            <td>{car.carModel}</td>
+                            <td>
+                                <span className={`status-badge status-${car.status?.toLowerCase()}`}>
+                                        {car.status}
+                                    </span>
+                            </td>
+                            <td>{car.kilometresTravelled} km</td>
+                            <td>
+                                    <span style={{ color: car.pendingCleaningOrRepairs ? '#dc3545' : '#198754' }}>
+                                        {car.pendingCleaningOrRepairs ? 'Yes' : 'No'}
+                                    </span>
+                            </td>
+                            <td className="action-cell">
+                                { canEdit &&
+                                    <Button
+                                        variant="outline-danger"
+                                        size="sm"
+                                        className="delete-button"
+                                        title={`Delete vehicle #${car.vehicleId}`}
+                                        onClick={async (e) => {
+                                            e.stopPropagation();
+                                            await deleteVehicle(car.vehicleId);
+                                        }}
+                                    >
+                                        <PiTrash size={18} />
+                                    </Button>
+                                }
+                            </td>
+                        </tr>
                     ))}
-                    <ListGroup.Item className="document-list-empty" hidden={!loading && vehicles.length > 0}>
-                        <Row>
-                            <Col className="text-center" md={12}>
-                                {loading ? "Loading vehicles list..." : "No vehicle available."}
-                            </Col>
-                        </Row>
-                    </ListGroup.Item>
-                </ListGroup>
-                <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+                    </tbody>
+                </Table>
             </div>
+
+            <Pagination currentPage={currentPage} handlePageChange={handlePageChange} totalPages={totalPages}/>
+
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
                     <Modal.Title>Filters</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
-                        <Form.Group
-                            className="mb-3"
-                        >
-                            <Form.Label>Status</Form.Label>
-                            <Select<{ value: string; label: string }>
-                                classNamePrefix="custom-select"
-                                value={status}
-                                options={vehicleStatusOptions}
-                                placeholder="Select Status"
-                                onChange={handleStatusChange}
-                            >
-                            </Select>
-                        </Form.Group>
                         <Form.Group
                             className="mb-3"
                         >
@@ -231,6 +281,19 @@ const ModelList: React.FC = () => {
                                 options={carModels.length > 0 ? carModels.map((car) => ({ value: car.carModelId, label: car.model })) : []}
                                 placeholder="Model"
                                 onChange={handleModelChange}
+                            >
+                            </Select>
+                        </Form.Group>
+                        <Form.Group
+                            className="mb-3"
+                        >
+                            <Form.Label>Status</Form.Label>
+                            <Select<{ value: string; label: string }>
+                                classNamePrefix="custom-select"
+                                value={status}
+                                options={vehicleStatusOptions}
+                                placeholder="Select Status"
+                                onChange={handleStatusChange}
                             >
                             </Select>
                         </Form.Group>
@@ -252,10 +315,10 @@ const ModelList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearFilter}>
+                    <Button variant="secondary" onClick={clearFilter}>
                         Clear
                     </Button>
-                    <Button onClick={applyFilters} variant="outline-warning">
+                    <Button onClick={applyFilters} variant="primary">
                         Apply
                     </Button>
                 </Modal.Footer>
@@ -294,10 +357,10 @@ const ModelList: React.FC = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="info" onClick={clearSort}>
+                    <Button variant="secondary" onClick={clearSort}>
                         Clear
                     </Button>
-                    <Button variant="outline-warning" onClick={applySort}>
+                    <Button variant="primary" onClick={applySort}>
                         Apply
                     </Button>
                 </Modal.Footer>
@@ -306,4 +369,4 @@ const ModelList: React.FC = () => {
     );
 };
 
-export default ModelList;
+export default VehicleList;

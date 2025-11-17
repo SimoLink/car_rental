@@ -5,8 +5,9 @@ import org.springframework.stereotype.Repository
 import polito.wa2.usermanagementservice.entities.UserEntity
 
 @Repository
-interface UserRepository: JpaRepository<UserEntity, Long> {
+interface UserRepository: JpaRepository<UserEntity, String> {
     fun findByRole(role: String) : List<UserEntity>
     fun existsByEmail(email: String): Boolean
     fun findByEmail(email: String) : UserEntity?
+//    fun findById(id: String): UserEntity?
 }

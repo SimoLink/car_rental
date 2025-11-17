@@ -1,48 +1,69 @@
-.home-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.custom-card {
-    width: 300px;
-    height: 200px;
-    padding: 20px;
-    text-align: center;
-    margin: 20px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    border-radius: 10px;
-}
-
-.button-card{
-    background-color: lightgrey;
-    padding: 10px;
-    width: 80%;
-    border: none;
-    color: black;
-    border-radius: 0;
-}
-
-.home-container {
-    background: linear-gradient(110deg, #f9fafb 60%, #e7edf6 100%);
-}
-.custom-card {
-    border-radius: 1.5rem;
-    border: none;
-    transition: transform 0.15s cubic-bezier(.18,.89,.32,1.28), box-shadow 0.15s;
-}
-.custom-card:hover {
-    transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 12px 32px 0 rgba(52, 111, 224, 0.09);
-}
-.button-card {
-    min-width: 120px;
-    font-weight: 600;
-    border-radius: 1.2rem;
-}
 .hero-section img {
     transition: box-shadow 0.22s;
 }
 .hero-section img:hover {
     box-shadow: 0 16px 32px 0 rgba(80,120,180,0.19);
+}
+
+.dashboard-card {
+    border-radius: 1.2rem;
+    border: 1px solid #e9ecef;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+}
+
+.dashboard-card .card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 2rem;
+}
+
+.dashboard-card .card-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.dashboard-card .card-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #343a40;
+    margin-bottom: 0.75rem;
+}
+
+.dashboard-card .card-text {
+    font-size: 1rem;
+    color: #495057; /* Colore label form */
+    margin-bottom: 1.5rem;
+    flex-grow: 1; /* Spinge il bottone in fondo */
+}
+
+.dashboard-card .btn-primary {
+    background-color: #0d6efd;
+    color: white;
+    border-radius: 0.8rem;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 20px;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    transition: all 0.2s ease;
+}
+.dashboard-card .btn-primary:hover {
+    background-color: #0b5ed7;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.4);
 }

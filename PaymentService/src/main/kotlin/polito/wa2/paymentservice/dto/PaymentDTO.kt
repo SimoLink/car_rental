@@ -9,7 +9,7 @@ data class PaymentDTO (
     var id: Long = 0,
     var reservationId: Long,
     var paypalOrderId: String? = null,
-    var userId: Long,
+    var userId: String,
     var carModel: String,
     var status: PaymentStatus,
     var amount: BigDecimal,

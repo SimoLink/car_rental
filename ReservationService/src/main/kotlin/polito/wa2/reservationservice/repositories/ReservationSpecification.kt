@@ -8,7 +8,7 @@ import polito.wa2.reservationservice.entities.Vehicle
 
 object ReservationSpecification {
     fun buildReservationSpecification(
-        userId: Long?,
+        userId: String?,
         vehicleId: Long?,
         startDate: LocalDateTime?,
         endDate: LocalDateTime?
@@ -17,7 +17,7 @@ object ReservationSpecification {
             val predicates = mutableListOf<Predicate>()
 
             userId?.let {
-                predicates.add(cb.equal(root.get<Long>("userId"), it))
+                predicates.add(cb.equal(root.get<String>("userId"), it))
             }
 
             vehicleId?.let {

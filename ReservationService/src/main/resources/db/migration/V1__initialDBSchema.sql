@@ -43,7 +43,7 @@ CREATE TABLE maintenance_records
     defect_description      VARCHAR(255),
     maintenance_description VARCHAR(255),
     service_date            date,
-    next_service_date       date,
+    end_service_date       date,
     CONSTRAINT pk_maintenance_records PRIMARY KEY (maintenance_id)
 );
 
@@ -64,7 +64,8 @@ CREATE TABLE reservations
     end_date   TIMESTAMP WITHOUT TIME ZONE,
     vehicle_id BIGINT NOT NULL,
     status     VARCHAR(255),
-    user_id    BIGINT NOT NULL,
+    user_id    VARCHAR(255) NOT NULL,
+    return_date TIMESTAMP WITHOUT TIME ZONE,
     CONSTRAINT pk_reservations PRIMARY KEY (id)
 );
 

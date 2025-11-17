@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
-import { Form,Col,Row, Button } from 'react-bootstrap';
+import { Form,Col,Row, Button, Spinner } from 'react-bootstrap';
 import {useNavigate, useParams} from "react-router-dom";
 import '../style/form.css';
+import '../style/list.css';
 import Select from 'react-select';
 import { PiNotePencilThin } from "react-icons/pi";
 import { HiArrowUturnLeft } from "react-icons/hi2";
@@ -9,8 +10,7 @@ import { LiaCheckCircle } from "react-icons/lia";
 import API from "../service/API.ts";
 import {VehicleInt,CarModel,vehicleStatusOptions} from '../utils/interfaces';
 import {toast} from "react-toastify";
-
-
+import {useUser} from "./UserContext.tsx";
 
 function Vehicle(props: { mode: string; }){
 
@@ -26,6 +26,10 @@ function Vehicle(props: { mode: string; }){
     const [carModels, setCarModels] = useState<CarModel[]>([]);
     const [errors, setErrors] = useState<{ model?: string; licensePlate?: string; vin?: string; kilometresTravelled?: string }>({});
     const [loading, setLoading] = useState(true);
+    const { dbUser } = useUser();
+
+    const userRole = dbUser?.role;
+    const canEdit = userRole === "FLEET_MANAGER";
 
     useEffect(() => {
         const loadData = async() =>{
@@ -100,11 +104,14 @@ function Vehicle(props: { mode: string; }){
             const newVehicle = {
                 carModelId: model.value,
                 vin: vin,
-                vehicleLicencePlate: licensePlate
+                vehicleLicencePlate: licensePlate,
+                kilometresTravelled: kilometresTravelled
             }
             try {
                 await API.addVehicle(newVehicle);
-                setEdit(false)
+                setEdit(false);
+                toast.success("Vehicle created successfully!");
+                navigate(`/ui/vehicles`);
             }catch (error: unknown) {
                 console.error(error);
 
@@ -132,6 +139,7 @@ function Vehicle(props: { mode: string; }){
             try {
                 await API.updateVehicle(vehicleId as unknown as number, changedVehicle)
                 setEdit(false)
+                toast.success("Vehicle updated successfully!");
             } catch (error: unknown) {
                 console.error(error);
 
@@ -166,20 +174,46 @@ function Vehicle(props: { mode: string; }){
         setModel(selectedOption);
     }
 
+    const handleGoToMaintenance = () => {
+        const vehicleIdentifier = `ID: ${vehicleId} - ${licensePlate}`;
 
+        navigate('/ui/maintenance', {
+            state: {
+                preselectedVehicleId: vehicleId,
+                preselectedVehicleIdentifier: vehicleIdentifier
+            }
+        });
+    };
 
+    if (loading && props.mode === 'view') {
+        return (
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border" />
+                <p>Loading vehicle data...</p>
+            </div>
+        );
+    }
 
     return(
         <div className='form-container'>
-            <h2 className='form-container-title'>
-                <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
-                {props.mode==='view' ? model.label : 'New Vehicle'}
-                {(props.mode === 'view' && !edit && !loading) && <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>}
-                {(edit && !loading) && <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={() => void handleSubmit() }/>}
-            </h2>
+            <div className='form-container-title'>
+                <div className='form-title-left'>
+                    <HiArrowUturnLeft className='back-button' data-testid='back' onClick={()=>navigate(-1)}/>
+                    <h2>{props.mode==='view' ? model.label : 'New Vehicle'}</h2>
+                </div>
+                <div className='form-title-actions'>
+                    {(props.mode === 'view' && !edit && !loading && canEdit) &&
+                        <PiNotePencilThin className='edit-button' data-testid="edit" onClick={() => handleEditChange() }/>
+                    }
+                    {(edit && !loading) &&
+                        <LiaCheckCircle className='save-button-icon' data-testid="save" onClick={() => void handleSubmit() }/>
+                    }
+                </div>
+            </div>
+
             {(!loading || props.mode==='add')  && <Form>
                 <Row>
-                    <Col md = {4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3" controlId="formModel">
                             <Form.Label>Model</Form.Label>
                             <Select
@@ -208,10 +242,10 @@ function Vehicle(props: { mode: string; }){
                             Note List
                         </Button>)}
                     </Col>
-                    <Col md={4}>
+                    <Col md={6}>
                         <Form.Group className="mb-3" controlId="formKilometresTravelled">
                             <Form.Label>Kilometres Travelled</Form.Label>
-                            <Form.Control type="number" placeholder="Kilometres Travelled" readOnly={!(props.mode == 'view' && edit)}
+                            <Form.Control type="number" placeholder="Kilometres Travelled" readOnly={!edit}
                                           value={kilometresTravelled}  onChange={(event) => setKilometresTravelled(parseInt(event.target.value))}/>
                             {errors.kilometresTravelled && <div className="invalid-feedback" style={{ display: "block" }}>{errors.kilometresTravelled}</div>}
                         </Form.Group>
@@ -239,9 +273,11 @@ function Vehicle(props: { mode: string; }){
                             >
                             </Select>
                         </Form.Group>
-                        {(props.mode==='view' && !edit) && <Button className="view-button" onClick={() => navigate(`maintenance`)}>
-                            Maintenance List
-                        </Button>}
+                        {(props.mode === 'view' && !edit) &&
+                            <Button className="view-button" onClick={handleGoToMaintenance}>
+                                Maintenance List
+                            </Button>
+                        }
                     </Col>
                 </Row>
             </Form>}

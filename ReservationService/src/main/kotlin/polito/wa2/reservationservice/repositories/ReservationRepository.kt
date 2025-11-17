@@ -18,6 +18,10 @@ interface ReservationRepository: JpaRepository<Reservation, Long>, JpaSpecificat
         SELECT r.vehicle.vehicleId FROM Reservation r
         WHERE r.startDate < :endDate AND r.endDate > :startDate
     )
+    AND v.vehicleId NOT IN (
+        SELECT m.vehicle.vehicleId FROM MaintenanceRecord m
+        WHERE m.serviceDate < :endDate AND m.endServiceDate > :startDate
+    )
 """)
     fun findAvailableVehicle(startDate: LocalDateTime,
                              endDate: LocalDateTime,

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull
 import polito.wa2.reservationservice.entities.Reservation
 import polito.wa2.reservationservice.entities.Vehicle
 import polito.wa2.reservationservice.entities.enums.ReservationStatus
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class ReservationDTO(
@@ -24,9 +25,11 @@ class ReservationDTO(
     val vehicleId: Long,
 
     @field:NotNull(message = "User ID cannot be blank")
-    val userId: Long,
+    val userId: String,
 
-    val status: ReservationStatus
+    val status: ReservationStatus,
+
+    val returnDate: LocalDateTime? = null
     ){
     @AssertTrue(message = "Start date must be before or equal to end date")
     fun isStartDateBeforeEndDate(): Boolean {
@@ -41,7 +44,8 @@ fun Reservation.toDTO() : ReservationDTO{
         endDate = this.endDate,
         vehicleId = this.vehicle.vehicleId,
         status = ReservationStatus.valueOf(this.status),
-        userId = this.userId
+        userId = this.userId,
+        returnDate = this.returnDate
     )
 }
 
@@ -52,6 +56,7 @@ fun ReservationDTO.toEntity(vehicle: Vehicle) : Reservation{
         endDate = this.endDate,
         vehicle = vehicle,
         status = this.status.name,
-        userId = this.userId
+        userId = this.userId,
+        returnDate = this.returnDate
     )
 }

@@ -1,1 +1,17 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/-NiySfr7)
+## Access Credentials
+
+### CUSTOMER
+- **Username:** customer1@somesite.com &nbsp;&nbsp; **Password:** customer1pwd
+- **Username:** customer2@somesite.com &nbsp;&nbsp; **Password:** customer2pwd
+
+### STAFF
+- **Username:** staff1@somesite.com &nbsp;&nbsp; **Password:** staff1pwd
+- **Username:** staff2@somesite.com &nbsp;&nbsp; **Password:** staff2pwd
+
+### FLEET_MANAGER
+- **Username:** fleet_man1@somesite.com &nbsp;&nbsp; **Password:** fleet_man1pwd
+- **Username:** fleet_man2@somesite.com &nbsp;&nbsp; **Password:** fleet_man2pwd
+
+### MANAGER
+- **Username:** manager1@somesite.com &nbsp;&nbsp; **Password:** manager1pwd
+- **Username:** manager2@somesite.com &nbsp;&nbsp; **Password:** manager2pwd

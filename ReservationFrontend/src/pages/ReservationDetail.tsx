@@ -1,78 +1,117 @@
-import React, { useEffect, useState } from 'react';
-import {Button, Col, Row, Spinner} from 'react-bootstrap';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Reservation } from '../utils/interfaces.ts';
-import { toast } from 'react-toastify';
-import { HiArrowUturnLeft } from 'react-icons/hi2';
-import { PiNotePencilThin } from 'react-icons/pi';
+import React, {useCallback, useEffect, useState} from 'react';
+import {Button, Col, Row, Spinner, Form} from 'react-bootstrap';
+import {useNavigate, useParams} from 'react-router-dom';
+import {Reservation} from '../utils/interfaces.ts';
+import {toast} from 'react-toastify';
+import {HiArrowUturnLeft} from 'react-icons/hi2';
+import {PiNotePencilThin} from 'react-icons/pi';
+import { FaKey, FaCheckCircle } from 'react-icons/fa';
 import '../style/form.css';
+import '../style/list.css';
 import {useUser} from "./UserContext.tsx";
+import API from '../service/API.ts';
 
 const ReservationDetail: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
+    const {id} = useParams<{ id: string }>();
     const [reservation, setReservation] = useState<Reservation | null>(null);
     const [loading, setLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
+    const {dbUser, isLoading: isUserLoading} = useUser();
 
-    function getCookie(name: string): string {
-        const value = `; ${document.cookie}`;
-        const parts = value.split(`; ${name}=`);
-        if (parts.length === 2) {
-            const cookie = parts.pop()?.split(';').shift();
-            return cookie ?? '';
-        }
-        return '';
-    }
+    const [vehicleModel, setVehicleModel] = useState<string>('');
+    const [userName, setUserName] = useState<string>('');
 
-    const user = useUser();
-    const allowedRoles = ["Manager", "Staff", "Customer"];
-    const isAllowed = allowedRoles.includes(user?.principal?.attributes?.given_name);
-
-    useEffect(() => {
-        const fetchReservation = async () => {
-            if (!id) return;
-            try {
-                const xsrfToken = getCookie('XSRF-TOKEN');
-
-                const response = await fetch(`http://localhost:8084/api/v1/reservations/${id}`, {
-                    method: 'GET',
-                    credentials: 'include',
-                    headers: {
-                        'X-XSRF-TOKEN': xsrfToken,
-                    },
-                });
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw {
-                        message: errorData.detail,
-                        status: response.status,
-                    };
-                }
-                const data: Reservation = await response.json();
+    const fetchReservation = useCallback(async () => {
+        if (!id) return;
+        setLoading(true);
+        try {
+            const data = await API.getReservationById(Number(id));
+            if (data) {
                 setReservation(data);
-                setLoading(false);
-            } catch (error: unknown) {
-                if (error instanceof Error) {
-                    console.error(error);
-                    toast.error(`Error: ${error.message}`);
-                } else if (typeof error === 'object' && error !== null && 'message' in error && 'status' in error) {
-                    const customError = error as { message: string; status: number };
-                    toast.error(`Error: ${customError.message}\nCode: ${customError.status}`);
-                } else {
-                    console.error('Unknown error', error);
-                    toast.error('An unknown error occurred.');
+
+                if (data.vehicleId) {
+                    try {
+                        const allVehicles = await API.getAllVehicles(0, 1000, null, '', '', '', '');
+                        const carModels = await API.getAllCarModels(0, 100, '', '', '', '', '', null, null, '');
+
+                        const currentVehicle = allVehicles?.find(v => v.vehicleId === data.vehicleId);
+                        if (currentVehicle && carModels) {
+                            const modelDetails = carModels.find(cm => cm.model === currentVehicle.carModel);
+                            if (modelDetails) {
+                                setVehicleModel(`${modelDetails.brand} ${modelDetails.model}`);
+                            } else {
+                                setVehicleModel(currentVehicle.carModel);
+                            }
+                        }
+                    } catch (e) {
+                        console.error("Could not fetch vehicle details", e);
+                        setVehicleModel(`ID: ${data.vehicleId}`);
+                    }
                 }
+                if (data.userId) {
+                    try {
+                        const user = await API.getUser(data.userId);
+                        if (user) {
+                            setUserName(user.name);
+                        }
+                    } catch (e) {
+                        console.error("Could not fetch user details", e);
+                        setUserName(`ID: ${data.userId}`);
+                    }
+                }
+
+            } else {
+                toast.error('Reservation not found.');
+                setReservation(null);
             }
-
-        };
-
-        void fetchReservation();
+        } catch (error: any) {
+            toast.error(`Error: ${error.message || 'Failed to fetch reservation'}`);
+        } finally {
+            setLoading(false);
+        }
     }, [id]);
 
-    if (loading) {
+    useEffect(() => {
+        void fetchReservation();
+    }, [fetchReservation]);
+
+    const handlePickup = async () => {
+        if (!reservation) return;
+        setIsSubmitting(true);
+        try {
+            await API.pickupReservation(reservation.reservationId);
+            toast.success('Vehicle picked up successfully! The reservation is now active.');
+            await fetchReservation();
+        } catch (error: any) {
+            toast.error(`Pickup failed: ${error.message}`);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const determinePermissions = () => {
+        const defaultPermissions = { canView: false, canEdit: false, canPickup: false, canReturn: false };
+        if (!dbUser || !reservation) return defaultPermissions;
+        const userRole = dbUser.role;
+        const status = reservation.status;
+        if (userRole === "MANAGER" || userRole === "STAFF") {
+            return { canView: true, canEdit: true, canPickup: status === "CONFIRMED", canReturn: status === "IN_USE" };
+        }
+        if (userRole === "CUSTOMER") {
+            const isOwner = dbUser.id === reservation.userId;
+            return { ...defaultPermissions, canView: isOwner };
+        }
+        return defaultPermissions;
+    };
+
+    const formatDateTime = (date: string) => new Date(date).toLocaleString();
+    const formatDate = (date: string) => new Date(date).toLocaleDateString();
+
+    if (loading || isUserLoading) {
         return (
-            <div className="text-center mt-5">
-                <Spinner animation="border" />
+            <div className="layout-container text-center mt-5">
+                <Spinner animation="border"/>
                 <p>Loading reservation details...</p>
             </div>
         );
@@ -80,53 +119,103 @@ const ReservationDetail: React.FC = () => {
 
     if (!reservation) {
         return (
-            <div className="text-center mt-5">
+            <div className="layout-container text-center mt-5">
                 <p>Reservation not found.</p>
+                <Button variant="secondary" onClick={() => navigate(-1)}>Go Back</Button>
+            </div>
+        );
+    }
+
+    const {canView, canEdit, canPickup, canReturn} = determinePermissions();
+
+    if (!canView) {
+        return (
+            <div className="form-container text-center">
+                <h2 className="text-danger p-4">Access Denied</h2>
+                <p>You do not have permission to view this reservation.</p>
+                <Button variant="primary" onClick={() => navigate(-1)}>Go Back</Button>
             </div>
         );
     }
 
     return (
         <div className="form-container">
-            <h2 className="form-container-title">
-                <HiArrowUturnLeft className="back-button" onClick={() => navigate(-1)} />
-                Reservation #{reservation.reservationId}
-                {isAllowed && (
-                    <PiNotePencilThin
-                        className="edit-button"
-                        onClick={() => navigate(`/ui/reservations/${reservation.reservationId}/edit`)}
-                    />
-                )}
-            </h2>
+            <div className="form-container-title">
+                <div className="form-title-left">
+                    <HiArrowUturnLeft className="back-button" onClick={() => navigate(`/ui/reservations/`)}/>
+                    <h2>Reservation #{reservation.reservationId}</h2>
+                </div>
+                <div className="form-title-actions">
+                    {canEdit && (
+                        <PiNotePencilThin
+                            className="edit-button"
+                            onClick={() => navigate(`/ui/reservations/${reservation.reservationId}/edit`)}
+                        />
+                    )}
+                </div>
+            </div>
 
-            <Row className="mb-3">
-                <Col md={4}><strong>Start Date:</strong></Col>
-                <Col md={8}>{reservation.startDate}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>End Date:</strong></Col>
-                <Col md={8}>{reservation.endDate}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Status:</strong></Col>
-                <Col md={8}>{reservation.status}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>Vehicle ID:</strong></Col>
-                <Col md={8}>{reservation.vehicleId}</Col>
-            </Row>
-            <Row className="mb-3">
-                <Col md={4}><strong>User ID:</strong></Col>
-                <Col md={8}>{reservation.userId}</Col>
-            </Row>
-            {reservation.status === "PENDING_PAYMENT" || reservation.status === "PAYMENT_IN_PROGRESS" ? (
-                <Button
-                    variant="warning"
-                    onClick={() => navigate(`/ui/payment/${reservation.reservationId}`)}
-                >
-                    Payment pending
-                </Button>
-            ) : null}
+            <Form>
+                <Row>
+                    <Col md={6}>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Start Date</Form.Label>
+                            <Form.Control readOnly value={formatDateTime(reservation.startDate)} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>End Date</Form.Label>
+                            <Form.Control readOnly value={formatDateTime(reservation.endDate)} />
+                        </Form.Group>
+                        {reservation.returnDate && (
+                            <Form.Group className="mb-3">
+                                <Form.Label>Actual Return Date</Form.Label>
+                                <Form.Control readOnly value={formatDate(reservation.returnDate)} />
+                            </Form.Group>
+                        )}
+                    </Col>
+
+                    <Col md={6}>
+                        <Form.Group className="mb-3">
+                            <Form.Label>User</Form.Label>
+                            <Form.Control readOnly value={userName || 'Loading...'} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Vehicle</Form.Label>
+                            <Form.Control readOnly value={vehicleModel || 'Loading...'} />
+                        </Form.Group>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Status</Form.Label>
+                            <div>
+                                <span className={`status-badge status-${reservation.status?.toLowerCase()}`}>
+                                    {reservation.status}
+                                </span>
+                            </div>
+                        </Form.Group>
+                    </Col>
+                </Row>
+            </Form>
+
+            <div className="mt-4 pt-4 border-top d-flex flex-wrap gap-2">
+                {canPickup && (
+                    <Button variant="success" onClick={handlePickup} disabled={isSubmitting}>
+                        {isSubmitting ? (
+                            <><Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true"/> Processing...</>
+                        ) : (
+                            <><FaKey className="me-2"/> Pickup Vehicle</>
+                        )}
+                    </Button>
+                )}
+                {canReturn && (
+                    <Button variant="info" onClick={() => navigate(`/ui/reservations/${reservation.reservationId}/return`)}>
+                        <FaCheckCircle className="me-2"/> Return Vehicle
+                    </Button>
+                )}
+                {(reservation.status === "PENDING_PAYMENT" || reservation.status === "PAYMENT_IN_PROGRESS") && dbUser && dbUser.id === reservation.userId && (
+                    <Button variant="warning" onClick={() => navigate(`/ui/payment/${reservation.reservationId}`)}>
+                        Go to Payment
+                    </Button>
+                )}
+            </div>
         </div>
     );
 };

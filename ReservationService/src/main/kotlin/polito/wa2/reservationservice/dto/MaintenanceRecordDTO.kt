@@ -1,20 +1,22 @@
 package polito.wa2.reservationservice.dto
 
 import polito.wa2.reservationservice.entities.MaintenanceRecord
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 data class MaintenanceRecordDTO(
     val maintenanceId: Long,
+    val vehicleId: Long,
     val defectDescription: String?,
     val maintenanceDescription: String?,
-    val serviceDate: LocalDate,
-    val nextServiceDate: LocalDate?
+    val serviceDate: LocalDateTime,
+    val endServiceDate: LocalDateTime?
 )
 
 fun MaintenanceRecord.toDTO() = MaintenanceRecordDTO(
     maintenanceId = this.maintenanceId,
+    vehicleId = this.vehicle.vehicleId,
     defectDescription = this.defectDescription,
     maintenanceDescription = this.maintenanceDescription,
     serviceDate = this.serviceDate,
-    nextServiceDate = this.nextServiceDate
+    endServiceDate = this.endServiceDate
 )

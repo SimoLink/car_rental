@@ -24,6 +24,9 @@ class OutboxService(
             type = type,
         )
         val cdcOptimization = outboxRepository.save(outboxEvent)
-        logger.info("Created outbox event for Payment listener")
+        logger.info("Created outbox event for Reservation listener")
+
+        outboxRepository.delete(cdcOptimization)
+        logger.info("Deleted outbox event from Payment Service")
     }
 }

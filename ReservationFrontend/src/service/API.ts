@@ -1,6 +1,5 @@
 const url = 'http://localhost:8084';
-import {CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User} from '../utils/interfaces';
-
+import {AnalyticsReporting, StatisticsDTO, UsageDTO, CarModel, MaintenanceRecord, NoteInt, Reservation, VehicleInt, User, CreateMaintenancePayload, Coordinate} from '../utils/interfaces';
 function getCookie(name: string): string {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);
@@ -161,7 +160,8 @@ async function getAllVehicles(
 
 async function addVehicle(vehicle: {carModelId: number | undefined,
     vin: string,
-    vehicleLicencePlate: string}) {
+    vehicleLicencePlate: string,
+    kilometresTravelled: number}) {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`${url}/api/v1/vehicles`, {
@@ -221,56 +221,72 @@ async function deleteVehicle(id: number) {
     return;
 }
 
-async function getMaintenance(id_vehicle: number,id_maintenance:number): Promise<MaintenanceRecord | undefined> {
+async function getMaintenance(id_maintenance: number): Promise<MaintenanceRecord | undefined> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances/${id_maintenance}`, {
+    const response = await fetch(`${url}/api/v1/maintenance/${id_maintenance}`, {
         method: 'GET',
         credentials: 'include',
         headers: {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
+
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to fetch maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
 
-async function getAllMaintenance(id_vehicle: number, from:string,to: string,page:number,size:number,key:string,order:string): Promise<MaintenanceRecord[] | undefined> {
-    const params = new URLSearchParams({ page: page.toString(), size: size.toString() });
-    if (from !== '') params.append("from", from);
-    if (to !== '') params.append("to", to);
-    if (key !== '') params.append("sortBy", key);
-    if (order !== '') params.append("sortDirection", order);
+async function getAllMaintenance(
+    id_vehicle: number | null,
+    from: string,
+    to: string,
+    page: number,
+    size: number,
+    sortBy: string,
+    sortDirection: string
+): Promise<MaintenanceRecord[] | undefined> {
+
+    const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString()
+    });
+
+    if (id_vehicle !== null) params.append("vehicleId", id_vehicle.toString());
+    if (from) params.append("from", from);
+    if (to) params.append("to", to);
+    if (sortBy) params.append("sortBy", sortBy);
+    if (sortDirection) params.append("sortDirection", sortDirection);
 
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances?${params.toString()}`, {
+    const response = await fetch(`${url}/api/v1/maintenance?${params.toString()}`, {
         method: 'GET',
         credentials: 'include',
         headers: {
             'X-XSRF-TOKEN': xsrfToken,
         },
     });
+
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to fetch maintenance records',
             status: response.status,
         };
     }
     return await response.json();
 }
 
-async function addMaintenance(id_vehicle: number, maintenance: MaintenanceRecord) {
+async function addMaintenance(maintenance: CreateMaintenancePayload): Promise<MaintenanceRecord> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances`, {
+    const response = await fetch(`${url}/api/v1/maintenance`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -283,36 +299,56 @@ async function addMaintenance(id_vehicle: number, maintenance: MaintenanceRecord
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to add maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
 
-async function updateMaintenance(id_vehicle: number,maintenance: MaintenanceRecord) {
+async function updateMaintenance(id_maintenance: number, maintenanceData: CreateMaintenancePayload): Promise<MaintenanceRecord> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/vehicles/${id_vehicle}/maintenances/${maintenance.maintenanceId}`, {
+    const response = await fetch(`${url}/api/v1/maintenance/${id_maintenance}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
             'X-XSRF-TOKEN': xsrfToken,
         },
-        body: JSON.stringify(maintenance)
+        body: JSON.stringify(maintenanceData)
     });
 
     if (!response.ok) {
         const errorData = await response.json();
         throw {
-            message: errorData.detail,
+            message: errorData.detail || 'Failed to update maintenance record',
             status: response.status,
         };
     }
     return await response.json();
 }
 
+async function changeVehicleStatus(vehicleId: number, status: string): Promise<void> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+    const params = new URLSearchParams({ status });
+
+    const response = await fetch(`${url}/api/v1/maintenance/updateStatus/${vehicleId}?${params.toString()}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to change vehicle status',
+            status: response.status,
+        };
+    }
+}
 async function getNotes(id: number, page:number, size: number, from:string,to: string,author:string ,key:string,order:string): Promise<NoteInt[] | undefined> {
     const params = new URLSearchParams({ page: page.toString(), size: size.toString() });
 
@@ -364,15 +400,27 @@ async function addNote(id: number, note: NoteInt) {
     return await response.json();
 }
 
-async function getAllReservations(page: number, size: number, userId?: number | null, vehicleId?: number | null): Promise<Reservation[] | undefined> {
+async function getAllReservations(
+    page: number,
+    size: number,
+    sortBy: string,
+    sortDirection: string,
+    userId?: string | null,
+    vehicleId?: number | null,
+    startDate?: string | null,
+    endDate?: string | null
+): Promise<Reservation[] | undefined> {
     const params = new URLSearchParams({
-
         page: page.toString(),
-        size: size.toString()
+        size: size.toString(),
+        sortBy: sortBy,
+        sortDirection: sortDirection
     });
 
-    if (userId !== null && userId !== undefined) params.append("userId", userId.toString());
+    if (userId) params.append("userId", userId);
     if (vehicleId !== null && vehicleId !== undefined) params.append("vehicleId", vehicleId.toString());
+    if (startDate) params.append("startDate", startDate);
+    if (endDate) params.append("endDate", endDate);
 
     const xsrfToken = getCookie('XSRF-TOKEN');
 
@@ -393,6 +441,51 @@ async function getAllReservations(page: number, size: number, userId?: number | 
     }
 
     return await response.json();
+}
+
+async function getReservationById(reservationId: number): Promise<Reservation | undefined> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        if (response.status === 404) {
+            return undefined;
+        }
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail,
+            status: response.status,
+        };
+    }
+
+    return await response.json();
+}
+
+async function pickupReservation(reservationId: number): Promise<void> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}/pickup`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail,
+            status: response.status
+        };
+    }
 }
 
 async function updateReservation(id: number, reservation: Reservation): Promise<Reservation> {
@@ -419,10 +512,15 @@ async function updateReservation(id: number, reservation: Reservation): Promise<
     return await response.json();
 }
 
-async function deleteReservation(id: number): Promise<void> {
+async function deleteReservation(id: number, reason?: string): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`${url}/api/v1/reservations/${id}`, {
+    const endpoint = new URL(`${url}/api/v1/reservations/${id}`);
+    if (reason) {
+        endpoint.searchParams.append('reason', reason);
+    }
+
+    const response = await fetch(endpoint.toString(), {
         method: 'DELETE',
         credentials: 'include',
         headers: {
@@ -463,17 +561,23 @@ async function addReservation(reservation: Reservation): Promise<Reservation> {
     return await response.json();
 }
 
-async function returnReservation(reservationId: number, damages: number[]): Promise<void> {
+async function returnReservation(reservationId: number, damages: number[], returnDate: string, kmDriven: number): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
-    const response = await fetch(`http://localhost:8084/api/v1/reservations/${reservationId}/return`, {
+    const payload = {
+        damage: damages,
+        returnDate: returnDate,
+        kmDriven: kmDriven
+    };
+
+    const response = await fetch(`${url}/api/v1/reservations/${reservationId}/return`, {
         method: 'PUT',
         credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
             'X-XSRF-TOKEN': xsrfToken,
         },
-        body: JSON.stringify(damages)
+        body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
@@ -509,7 +613,7 @@ async function addUser(user: User): Promise<User> {
     return await response.json();
 }
 
-async function getUser(id: number): Promise<User> {
+async function getUser(id: string): Promise<User> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {
@@ -612,7 +716,7 @@ async function getAllFleetManagers(): Promise<User[]> {
     return await response.json();
 }
 
-async function updateUser(id: number, user: User): Promise<User> {
+async function updateUser(id: string, user: Partial<User>): Promise<User> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {
@@ -636,7 +740,7 @@ async function updateUser(id: number, user: User): Promise<User> {
     return await response.json();
 }
 
-async function deleteUser(id: number): Promise<void> {
+async function deleteUser(id: string): Promise<void> {
     const xsrfToken = getCookie('XSRF-TOKEN');
 
     const response = await fetch(`http://localhost:8084/api/v1/users/${id}`, {
@@ -741,6 +845,189 @@ async function getAvailableVehicles(
     return await response.json();
 }
 
+export async function getAllCoordinatesByVehicle(vehicleId: number): Promise<Record<number, Coordinate[]>> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/vehicle/${vehicleId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch coordinates for vehicle',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getAllCoordinatesByReservation(reservationId: number): Promise<Coordinate[]> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/reservation/${reservationId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch coordinates for reservation',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getLatestCoordinatesForAllVehicles(): Promise<Coordinate[]> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/latest`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch latest coordinates for all vehicles',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+export async function getLatestCoordinateForVehicle(vehicleId: number): Promise<Coordinate | null> {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/coordinates/latest/${vehicleId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch latest coordinate for vehicle',
+            status: response.status,
+        };
+    }
+
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+}
+
+async function getAnalyticsReservations(
+    airConditioning: boolean | null,
+    usb: boolean | null,
+    radio: boolean | null,
+    bluetooth: boolean | null,
+    startDate: string | null,
+    endDate: string | null
+): Promise<AnalyticsReporting[]> {
+
+    const params = new URLSearchParams();
+    if (airConditioning !== null) params.append("airConditioning", airConditioning.toString());
+    if (usb !== null) params.append("usb", usb.toString());
+    if (radio !== null) params.append("radio", radio.toString());
+    if (bluetooth !== null) params.append("bluetooth", bluetooth.toString());
+    if (startDate) params.append("startDate", startDate);
+    if (endDate) params.append("endDate", endDate);
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/reservations?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch analytics reservations',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+async function getStatistics(
+    startDate: string,
+    endDate: string
+): Promise<Record<string, StatisticsDTO[]>> {
+
+    const params = new URLSearchParams({
+        startDate: startDate,
+        endDate: endDate
+    });
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/statistics?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch statistics',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
+async function getVehicleUsage(
+    startDate: string,
+    endDate: string
+): Promise<Record<string, UsageDTO>> {
+
+    const params = new URLSearchParams({
+        startDate: startDate,
+        endDate: endDate
+    });
+
+    const xsrfToken = getCookie('XSRF-TOKEN');
+
+    const response = await fetch(`${url}/api/v1/analytics/vehicle-usage?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+            'X-XSRF-TOKEN': xsrfToken,
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw {
+            message: errorData.detail || 'Failed to fetch vehicle usage',
+            status: response.status,
+        };
+    }
+    return await response.json();
+}
+
 const API = {
     getCarModel,
     getAllCarModels,
@@ -774,7 +1061,17 @@ const API = {
     createPayment,
     getPayment,
     getPaymentByReservation,
-    getAvailableVehicles
+    getAvailableVehicles,
+    changeVehicleStatus,
+    getAllCoordinatesByVehicle,
+    getAllCoordinatesByReservation,
+    getLatestCoordinatesForAllVehicles,
+    getLatestCoordinateForVehicle,
+    getReservationById,
+    pickupReservation,
+    getAnalyticsReservations,
+    getStatistics,
+    getVehicleUsage
 }
 
 export default API;

@@ -15,6 +15,8 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize // Import for @PreAuthorize
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
+import polito.wa2.reservationservice.dto.ReturnReservationRequest
+import java.time.LocalDate
 
 
 @RestController
@@ -42,7 +44,7 @@ class ReservationController(private val reservationService: ReservationService) 
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(defaultValue = "id") sortBy: String,
         @RequestParam(defaultValue = "ASC") sortDirection: String,
-        @RequestParam(required = false) userId: Long?,
+        @RequestParam(required = false) userId: String?,
         @RequestParam(required = false) vehicleId: Long?,
         @RequestParam(required = false) startDate: LocalDateTime?,
         @RequestParam(required = false) endDate: LocalDateTime?,
@@ -53,11 +55,11 @@ class ReservationController(private val reservationService: ReservationService) 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= userId.toString()) {
+            if (authUserId!= userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -87,13 +89,13 @@ class ReservationController(private val reservationService: ReservationService) 
         responseCode = "500", description = "Internal server error"
     )
     @GetMapping("/{reservationId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'FLEET_MANAGER','CUSTOMER', 'TRACKING_SYSTEM')")
     fun getReservationById(@PathVariable reservationId: Long, authentication: Authentication): ResponseEntity<ReservationDTO?> {
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -124,17 +126,17 @@ class ReservationController(private val reservationService: ReservationService) 
     )
     @PostMapping("")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('STAFF','CUSTOMER')")
     fun createReservation(@RequestBody @Valid reservationDTO: ReservationDTO, authentication: Authentication): ResponseEntity<ReservationDTO> {
         val jwt= authentication.principal as Jwt
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
-            if (authUserId!= reservationDTO.userId.toString()) {
+            if (authUserId!= reservationDTO.userId) {
                 return ResponseEntity.status(403).build()
             }
         }
@@ -164,31 +166,16 @@ class ReservationController(private val reservationService: ReservationService) 
         responseCode = "500", description = "Internal server error"
     )
     @PutMapping("/{reservationId}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF', 'CUSTOMER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     fun updateReservation(
         @PathVariable reservationId: Long,
         @RequestBody @Valid reservationDTO: ReservationDTO,
-        authentication: Authentication
     ): ResponseEntity<ReservationDTO> {
-        val jwt= authentication.principal as Jwt
-        val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
-
-
-        if ("CUSTOMER" in roles) {
-            val authUserId = jwt.claims["sub"] as? String
-                ?: return ResponseEntity.status(403).build()
-
-            if (!reservationService.isReservationOwnedBy(reservationId, authUserId)) {
-                return ResponseEntity.status(403).build()
-            }
-        }
 
         return ResponseEntity.ok(reservationService.updateReservation(
             reservationId = reservationId,
             userId = reservationDTO.userId,
-            vehicleId = reservationDTO.vehicleId,
-            startDate = reservationDTO.startDate,
-            endDate = reservationDTO.endDate
+            vehicleId = reservationDTO.vehicleId
         ))
     }
 
@@ -211,7 +198,7 @@ class ReservationController(private val reservationService: ReservationService) 
         val roles = (jwt.getClaimAsMap("realm_access")["roles"] as? Collection<*>)?.map { it.toString() } ?: emptyList()
 
 
-        if ("CUSTOMER" in roles) {
+        if ("ROLE_CUSTOMER" in roles) {
             val authUserId = jwt.claims["sub"] as? String
                 ?: return ResponseEntity.status(403).build()
 
@@ -259,12 +246,17 @@ class ReservationController(private val reservationService: ReservationService) 
     )
     @PutMapping("/{reservationId}/return")
     @ResponseStatus(HttpStatus.OK)
-    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')") // Only Managers and Staff can return reservations
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     fun returnReservation(
         @PathVariable reservationId: Long,
-        @RequestBody damage : List<Int>
+        @RequestBody payload: ReturnReservationRequest
     ) {
-        reservationService.returnReservation(reservationId, damage.toTypedArray())
+        reservationService.returnReservation(
+            reservationId,
+            payload.damage.toTypedArray(),
+            payload.returnDate,
+            payload.kmDriven
+        )
     }
 
 }
