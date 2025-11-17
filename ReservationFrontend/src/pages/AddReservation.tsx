@@ -64,6 +64,25 @@ const AddReservation: React.FC = () => {
     }, [dbUser, isManagerOrStaff, isLoading]);
 
 
+    const [reservation, setReservation] = useState<Reservation>({
+        reservationId: 0,
+        startDate: '',
+        endDate: '',
+        vehicleId: 0,
+        userId: 0,
+        status: 'CONFIRMED'
+    });
+
+    const givenName = user?.principal?.attributes?.given_name || "";
+    const isManagerOrStaff = givenName === "Manager" || givenName === "Staff";
+
+    useEffect(() => {
+        if (user && !isManagerOrStaff && user.principal?.subject) {
+            setReservation(prev => ({ ...prev, userId: 2 }));
+            //setReservation(prev => ({ ...prev, userId: user.principal.subject }));
+        }
+    }, [user, isManagerOrStaff]);
+
     const openUserModal = async () => {
         try {
             const users = await API.getAllCustomers();
@@ -79,6 +98,11 @@ const AddReservation: React.FC = () => {
     };
 
     const openVehicleModal = async () => {
+        if (!reservation.startDate || !reservation.endDate || new Date(reservation.endDate) <= new Date(reservation.startDate)) {
+            toast.error("Please select a valid start and end date first.");
+            return;
+        }
+
         try {
             const vehicles = await API.getAvailableVehicles(
                 reservation.startDate,
@@ -96,6 +120,9 @@ const AddReservation: React.FC = () => {
                 });
                 const availableOnlyVehicles = vehiclesWithDetails.filter(v => v.status === 'AVAILABLE');
                 setAvailableVehicles(availableOnlyVehicles as VehicleWithDetails[]);
+                setShowVehicleModal(true);
+            } else {
+                setAvailableVehicles([]);
                 setShowVehicleModal(true);
             } else {
                 setAvailableVehicles([]);
