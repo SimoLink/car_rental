@@ -38,8 +38,12 @@ class ReservationServiceClient(
         val headers = HttpHeaders().apply { setBearerAuth(token) }
         val entity = HttpEntity<Any>(null, headers)
         val url = "$reservationServiceUrl/vehicles/$vehicleId"
-        val response = restTemplate.exchange(url, org.springframework.http.HttpMethod.GET, entity, Map::class.java)
-        return response.body != null
+        try {
+            val response = restTemplate.exchange(url, org.springframework.http.HttpMethod.GET, entity, Map::class.java)
+            return response.body != null
+        } catch (e: Exception) {
+            return false
+        }
     }
 
     fun getReservationById(reservationId: Long): Boolean {
@@ -47,7 +51,12 @@ class ReservationServiceClient(
         val headers = HttpHeaders().apply { setBearerAuth(token) }
         val entity = HttpEntity<Any>(null, headers)
         val url = "$reservationServiceUrl/reservations/$reservationId"
-        val response = restTemplate.exchange(url, org.springframework.http.HttpMethod.GET, entity, Map::class.java)
-        return response.body != null
+        try{
+            val response = restTemplate.exchange(url, org.springframework.http.HttpMethod.GET, entity, Map::class.java)
+            return response.body != null
+        } catch (e: Exception){
+            return false
+        }
+//        val response = restTemplate.exchange(url, org.springframework.http.HttpMethod.GET, entity, Map::class.java)
     }
 }

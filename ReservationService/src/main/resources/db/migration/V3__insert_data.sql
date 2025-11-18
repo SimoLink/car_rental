@@ -118,9 +118,9 @@ VALUES
 
 -- FUNNEL DROPS (PENDING/PAYMENT_IN_PROGRESS)
 (1401, NOW() + INTERVAL '1 hour',  NOW() + INTERVAL '2 days', NULL, 101, 'PENDING_PAYMENT', 'u29'),
-(1451, NOW() + INTERVAL '2 hours', NOW() + INTERVAL '3 days', NULL, 351, 'PAYMENT_IN_PROGRESS', 'u30'),
+(1451, NOW() + INTERVAL '2 hours', NOW() + INTERVAL '3 days', NULL, 351, 'PENDING_PAYMENT', 'u30'),
 (1501, NOW() + INTERVAL '1 day',   NOW() + INTERVAL '4 days', NULL, 651, 'PENDING_PAYMENT', 'u31'),
-(1551, NOW() + INTERVAL '1 day',   NOW() + INTERVAL '2 days', NULL, 851, 'PAYMENT_IN_PROGRESS', 'u32');
+(1551, NOW() + INTERVAL '1 day',   NOW() + INTERVAL '2 days', NULL, 851, 'PENDING_PAYMENT', 'u32');
 
 SELECT setval('reservations_seq', 1601, false);
 
@@ -143,13 +143,15 @@ SELECT setval('maintenance_records_seq', 401, false);
 -- Notes
 INSERT INTO notes (content, author, created_at, vehicle_id)
 VALUES
-    ('Vehicle returned with low battery.', 'Charger_Team', NOW() - INTERVAL '2 months', 251),
-    ('Client loved the autopilot feature.', 'Support', NOW() - INTERVAL '2 months', 601),
-    ('Small dent on rear bumper, documented.', 'Inspector', NOW() - INTERVAL '4 months', 401),
-    ('Smells like smoke, deep cleaning required.', 'Cleaning_Crew', NOW() - INTERVAL '1 month', 151),
-    ('VIP Customer reservation upcoming.', 'Manager', NOW() + INTERVAL '1 day', 501),
-    ('Tires look worn, scheduled for check.', 'Mechanic', NOW() - INTERVAL '1 week', 701),
-    ('User forgot sunglasses, placed in lost & found.', 'Staff', NOW() - INTERVAL '3 days', 51),
-    ('Infotainment system rebooted twice.', 'User_Report', NOW() - INTERVAL '10 days', 851),
-    ('Carpet stained in the trunk.', 'Cleaning_Crew', NOW() - INTERVAL '5 days', 301),
-    ('Engine runs perfectly smooth.', 'Mechanic', NOW() - INTERVAL '6 months', 1);
+    (1,'Vehicle returned with low battery.', 'Charger_Team', NOW() - INTERVAL '2 months', 251),
+    (51,'Client loved the autopilot feature.', 'Support', NOW() - INTERVAL '2 months', 601),
+    (101,'Small dent on rear bumper, documented.', 'Inspector', NOW() - INTERVAL '4 months', 401),
+    (151,'Smells like smoke, deep cleaning required.', 'Cleaning_Crew', NOW() - INTERVAL '1 month', 151),
+    (201,'VIP Customer reservation upcoming.', 'Manager', NOW() + INTERVAL '1 day', 501),
+    (251,'Tires look worn, scheduled for check.', 'Mechanic', NOW() - INTERVAL '1 week', 701),
+    (301,'User forgot sunglasses, placed in lost & found.', 'Staff', NOW() - INTERVAL '3 days', 51),
+    (351,'Infotainment system rebooted twice.', 'User_Report', NOW() - INTERVAL '10 days', 851),
+    (401,'Carpet stained in the trunk.', 'Cleaning_Crew', NOW() - INTERVAL '5 days', 301),
+    (451,'Engine runs perfectly smooth.', 'Mechanic', NOW() - INTERVAL '6 months', 1);
+
+SELECT setval('notes_seq', 501, false);

@@ -364,6 +364,10 @@ class ReservationService(
             throw ReservationStatusNotValid("Reservation with id $reservationId is not in a state that allows returns")
         }
 
+        if (kmDriven< 0) {
+            throw IllegalArgumentException("Kilometers driven cannot be negative")
+        }
+
         val vehicle = vehicleRepository.lockVehicleById(reservation.vehicle.vehicleId)
             ?: throw NoSuchElementException("Vehicle with id ${reservation.vehicle.vehicleId} not found")
         vehicle.kilometresTravelled += kmDriven
