@@ -144,7 +144,7 @@ const VehicleTrackingDashboard: React.FC = () => {
                 setPath([]);
             }
         } catch (error) {
-            toast.error("Error fetching reservation data.");
+            toast.error("Reservation ID not found.");
             console.error(error);
         } finally {
             setLoading(false);
