@@ -1,5 +1,6 @@
 package it.polito.wa2.analyticsreportingservice.services
 
+import it.polito.wa2.analyticsreportingservice.controllers.UserIdMismatchException
 import it.polito.wa2.analyticsreportingservice.dto.AnalyticsReportingDTO
 import it.polito.wa2.analyticsreportingservice.dto.StatisticsDTO
 import it.polito.wa2.analyticsreportingservice.dto.UsageDTO
@@ -65,7 +66,7 @@ class AnalyticsReportingServiceImpl  (
             ?: throw NoSuchElementException("Reservation with ID $reservationId not found")
 
         if (event.userId != userId) {
-            throw Exception("User ID mismatch: cannot update reservation for a different user") // da creare l'eccezione apposita
+            throw UserIdMismatchException("User ID mismatch: cannot update reservation for a different user")
         }
         val updateReservation= event.toDTO()
         updateReservation.brand= brand

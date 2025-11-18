@@ -80,6 +80,10 @@ class VehicleService(
         val carModel = carModelRepo.findByIdOrNull(carModelId)
             ?: throw NoSuchElementException("Car model with id $carModelId not found")
 
+        if (kilometresTravelled!= null && kilometresTravelled < 0) {
+            throw IllegalArgumentException("Kilometres travelled cannot be negative")
+        }
+
         val vehicle = Vehicle(
             licensePlate = licensePlate,
             vin = vin ,
