@@ -449,6 +449,9 @@ const ReservationList: React.FC = () => {
                                 onChange={handleKeySortChange}
                                 placeholder="Select field..."
                                 isClearable
+
+                                menuPortalTarget={document.body}
+                                styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
                             />
                         </Form.Group>
                         <Form.Group className="mb-3">
