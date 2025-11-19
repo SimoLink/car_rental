@@ -122,7 +122,6 @@ VALUES
 (1501, NOW() + INTERVAL '1 day',   NOW() + INTERVAL '4 days', NULL, 651, 'PENDING_PAYMENT', 'u31'),
 (1551, NOW() + INTERVAL '1 day',   NOW() + INTERVAL '2 days', NULL, 851, 'PENDING_PAYMENT', 'u32');
 
-SELECT setval('reservations_seq', 1601, false);
 
 -- Maintenance Records
 INSERT INTO maintenance_records (maintenance_id, vehicle_id, defect_description, maintenance_description, service_date, end_service_date)
@@ -141,7 +140,7 @@ VALUES
 SELECT setval('maintenance_records_seq', 401, false);
 
 -- Notes
-INSERT INTO notes (content, author, created_at, vehicle_id)
+INSERT INTO notes (id, content, author, created_at, vehicle_id)
 VALUES
     (1,'Vehicle returned with low battery.', 'Charger_Team', NOW() - INTERVAL '2 months', 251),
     (51,'Client loved the autopilot feature.', 'Support', NOW() - INTERVAL '2 months', 601),
