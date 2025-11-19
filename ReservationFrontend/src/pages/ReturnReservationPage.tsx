@@ -104,8 +104,13 @@ const ReturnReservationPage: React.FC = () => {
     };
 
     const handleSubmit = async () => {
-        if (!reservation || !kmDriven) {
+        if (!reservation || kmDriven === '') {
             toast.error("Please fill in all required fields.");
+            return;
+        }
+
+        if (Number(kmDriven) < 0) {
+            toast.error("Kilometres driven cannot be negative.");
             return;
         }
 
@@ -202,6 +207,7 @@ const ReturnReservationPage: React.FC = () => {
                             <Form.Label>Kilometres Driven</Form.Label>
                             <Form.Control
                                 type="number"
+                                min={0}
                                 value={kmDriven}
                                 onChange={(e) => setKmDriven(e.target.value)}
                                 placeholder="Enter km driven"

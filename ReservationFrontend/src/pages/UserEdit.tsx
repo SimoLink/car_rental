@@ -26,6 +26,7 @@ const UserEdit: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    const [isFirstConfig, setIsFirstConfig] = useState(false);
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
 
@@ -40,7 +41,9 @@ const UserEdit: React.FC = () => {
                 const data = await API.getUser(id);
                 setUser(data);
 
-                if (data.name) {
+                if (!data.name || data.name.trim() === '') {
+                    setIsFirstConfig(true);
+                } else {
                     const nameParts = data.name.split(' ');
                     const first = nameParts[0] || '';
                     const last = nameParts.slice(1).join(' ') || '';
@@ -98,6 +101,16 @@ const UserEdit: React.FC = () => {
         }
         if (!user.dateOfBirth) {
             newErrors.dateOfBirth = 'Date of birth is required.';
+        } else {
+            const selectedDate = new Date(user.dateOfBirth);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (selectedDate > today) {
+                newErrors.dateOfBirth = 'Date of birth cannot be in the future.';
+            } else if (selectedDate.getFullYear() < 1900) {
+                newErrors.dateOfBirth = 'Date of birth is invalid.';
+            }
         }
 
         setErrors(newErrors);
@@ -164,13 +177,23 @@ const UserEdit: React.FC = () => {
         <div className="form-container">
             <div className="form-container-title">
                 <div className="form-title-left">
-                    <HiArrowUturnLeft className="back-button" data-testid="back" onClick={() => navigate(-1)} />
+                    {!isFirstConfig && (
+                        <HiArrowUturnLeft
+                            className="back-button"
+                            data-testid="back"
+                            onClick={() => navigate(-1)}
+                        />
+                    )}
                     <h2>Edit Profile</h2>
                 </div>
                 <div className="form-title-actions">
                     <LiaCheckCircle className="save-button-icon" data-testid="save" onClick={() => void handleSave()} />
                 </div>
             </div>
+
+            {isFirstConfig && (
+                <p className="text-danger">Please complete your profile to proceed.</p>
+            )}
 
             <p className="form-notice">
                 A complete and accurate profile is required to access all our services.
@@ -260,6 +283,7 @@ const UserEdit: React.FC = () => {
                                 onChange={(e) => handleChange('dateOfBirth', e.target.value)}
                                 required
                                 isInvalid={!!errors.dateOfBirth}
+                                max={new Date().toISOString().split("T")[0]}
                             />
                             <Form.Control.Feedback type="invalid">
                                 {errors.dateOfBirth}

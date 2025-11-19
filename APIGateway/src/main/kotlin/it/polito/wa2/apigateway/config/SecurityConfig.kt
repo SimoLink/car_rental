@@ -91,8 +91,8 @@ class SecurityConfig(val crr: ClientRegistrationRepository, val outboxService: O
             }
 
             val handler = SavedRequestAwareAuthenticationSuccessHandler()
-          handler.setDefaultTargetUrl("http://localhost:5173/") // <-- URL di destinazione dopo il login
-//            handler.setDefaultTargetUrl("http://localhost:8080/") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+//          handler.setDefaultTargetUrl("http://localhost:5173/") // <-- URL di destinazione dopo il login
+            handler.setDefaultTargetUrl("http://localhost:8080/") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
             handler.setAlwaysUseDefaultTargetUrl(true)
 
             handler.onAuthenticationSuccess(request, response, authentication)
@@ -102,8 +102,8 @@ class SecurityConfig(val crr: ClientRegistrationRepository, val outboxService: O
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = Arrays.asList("http://localhost:5173")
-//        configuration.allowedOrigins = Arrays.asList("http://localhost:8080") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
+//        configuration.allowedOrigins = Arrays.asList("http://localhost:5173")
+        configuration.allowedOrigins = Arrays.asList("http://localhost:8080") // METTERE QUESTO PRIMA DELLA CONSEGNA FINALE
         configuration.allowedMethods = Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS")
         configuration.allowedHeaders = Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "X-XSRF-TOKEN")
         configuration.allowCredentials = true
