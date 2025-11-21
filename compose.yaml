@@ -70,6 +70,23 @@ services:
     command: -connectRetries=10 migrate
     restart: "no"
 
+  flyway_gateway:
+    image: flyway/flyway:latest
+    container_name: flyway_gateway
+    networks:
+      - kfk-net
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/gateway_db
+      FLYWAY_USER: user3
+      FLYWAY_PASSWORD: pass3
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./APIGateway/src/main/resources/db/migration:/flyway/sql
+    depends_on:
+      - postgres
+    command: -connectRetries=10 migrate
+    restart: "no"
+
   flyway_payment:
     image: flyway/flyway:latest
     container_name: flyway_payment
@@ -216,7 +233,7 @@ services:
             "slot.name": "reservation_slot",
 
             "database.server.name": "reservations",
-        
+            "publication.name": "publication_reservation_service",
             "table.include.list": "public.reservation_outbox_events",
             "publication.autocreate.mode": "filtered",
             "topic.prefix": "reservation",
@@ -245,7 +262,7 @@ services:
         
             "database.server.name": "payments",
             "slot.name": "payment_slot",
-
+            "publication.name": "publication_payment_service",
             "table.include.list": "public.payment_outbox_events",
             "publication.autocreate.mode": "filtered",
             "topic.prefix": "payment",
@@ -275,7 +292,7 @@ services:
         
             "database.server.name": "users",
             "slot.name": "user_slot",
-
+            "publication.name": "publication_user_service",
             "table.include.list": "public.users_outbox_events",
             "publication.autocreate.mode": "filtered",
             "topic.prefix": "user",
